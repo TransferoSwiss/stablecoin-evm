@@ -6,12 +6,12 @@ describe("MrBlackToken", () => {
     let MrBlackTokenFactory: ContractFactory;
     let mrBlackToken: Contract;
     let owner: Signer, addr1: Signer, nonMinter: Signer;
-    let ownerAddress: string, minterAddr: string, pauserAddr: string, blacklisterAddr: string;
+    let ownerAddress: string, minterAddr: string;
 
   beforeEach(async () => {
     [owner, addr1, nonMinter] = await ethers.getSigners();
     ownerAddress = await owner.getAddress();
-    minterAddr, pauserAddr, blacklisterAddr = await addr1.getAddress();
+    minterAddr = await addr1.getAddress();
 
     
     const MrBlackTokenFactory = await ethers.getContractFactory("MrBlackToken");
@@ -38,8 +38,6 @@ describe("MrBlackToken", () => {
         it("Should set the right owner", async () => {
           expect(await mrBlackToken.owner()).to.equal(owner.getAddress());
         });
-
-        // add more tests for initial deployment state
     });
 
     describe("Transactions", () => {

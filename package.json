@@ -3,7 +3,7 @@
   "license": "MIT",
   "dependencies": {
     "@nomicfoundation/hardhat-toolbox": "^2.0.2",
-    "@openzeppelin/contracts": "^4.9.0",
+    "@openzeppelin/contracts": "^4.9.1",
     "@openzeppelin/contracts-upgradeable": "^4.3.3",
     "hardhat-contract-sizer": "^2.9.0",
     "hardhat-log-remover": "^2.0.2"
