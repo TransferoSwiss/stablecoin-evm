@@ -50,19 +50,23 @@ const config: HardhatUserConfig = {
     },
     goerli: {
       url: process.env.GOERLI_RPC_ENDPOINT,
-      accounts: [privateKey]
+      accounts: [privateKey],
+      gas: 12450000
     },
     mainnet: {
       url: process.env.MAINNET_RPC_ENDPOINT,
-      accounts: [privateKey]
+      accounts: [privateKey],
+      gas: 12450000
     },
     mumbai: {
       url: process.env.MUMBAI_RPC_ENDPOINT,
-      accounts: [privateKey]
+      accounts: [privateKey],
+      gas: 12450000
     },
     sepolia: {
       url: process.env.POLYGON_RPC_ENDPOINT,
-      accounts: [privateKey]
+      accounts: [privateKey],
+      gas: 12450000
     },
   },
   gasReporter: {
