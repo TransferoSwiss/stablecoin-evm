@@ -31,7 +31,6 @@ import "./custom_imports/Blacklistable.sol";
  * @dev ERC20 Token backed by fiat reserves
  */
 contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
-
     string public _currency;
     address public masterMinter;
     address public pauser;
@@ -74,7 +73,7 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
         _transferOwnership(owner_);
     }
 
-    function decimals() public view override returns (uint8){
+    function decimals() public view override returns (uint8) {
         return _decimals;
     }
 
@@ -91,13 +90,7 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
      * @param _amount The amount of tokens to mint. Must be less than or equal to the minterAllowance of the caller.
      * @return A boolean that indicates if the operation was successful.
      */
-    function mint(uint256 _amount)
-        public
-        whenNotPaused
-        onlyMinters
-        notBlacklisted(msg.sender)
-        returns (bool)
-    {
+    function mint(uint256 _amount) public whenNotPaused onlyMinters notBlacklisted(msg.sender) returns (bool) {
         //multisign vault address - all tokens will be minted in a vault
         address vault = address(0xCFD74f39fE67f0257f9e93088ca31F08Ed32c6c2);
 
@@ -141,7 +134,8 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
      * @return True if the operation was successful.
      */
     function approve(address _spender, uint256 _value)
-        public override
+        public
+        override
         whenNotPaused
         notBlacklisted(msg.sender)
         notBlacklisted(_spender)
@@ -201,12 +195,9 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
      * @param _value uint256 the amount of tokens to be transferred
      * @return bool success
      */
-    function transferFrom(
-        address _from,
-        address _to,
-        uint256 _value
-    )
-        public override
+    function transferFrom(address _from, address _to, uint256 _value)
+        public
+        override
         whenNotPaused
         notBlacklisted(_to)
         notBlacklisted(msg.sender)
@@ -227,7 +218,8 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
      * @return bool success
      */
     function transfer(address _to, uint256 _value)
-        public override
+        public
+        override
         whenNotPaused
         notBlacklisted(msg.sender)
         notBlacklisted(_to)
@@ -260,11 +252,7 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
      * @param minter The address of the minter to remove
      * @return True if the operation was successful.
      */
-    function removeMinter(address minter)
-        public
-        onlyMasterMinter
-        returns (bool)
-    {
+    function removeMinter(address minter) public onlyMasterMinter returns (bool) {
         minters[minter] = false;
         minterAllowed[minter] = 0;
         emit MinterRemoved(minter);
@@ -277,12 +265,7 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
      * amount is less than or equal to the minter's account balance
      * @param _amount uint256 the amount of tokens to be burned
      */
-    function burn(uint256 _amount)
-        public
-        whenNotPaused
-        onlyMinters
-        notBlacklisted(msg.sender)
-    {
+    function burn(uint256 _amount) public whenNotPaused onlyMinters notBlacklisted(msg.sender) {
         require(_amount > 0);
         _burn(msg.sender, _amount);
         emit Burn(msg.sender, _amount);
@@ -340,11 +323,7 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
         emit CurrencyChanged(newCurrency);
     }
 
-    function seize(
-        address from,
-        address to,
-        uint256 value
-    ) external onlyOwner {
+    function seize(address from, address to, uint256 value) external onlyOwner {
         require(from != address(0));
         require(to != address(0));
         require(value <= _balances[from]);
@@ -355,7 +334,7 @@ contract MrBlackToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklist
     }
 
     // will only return true if called by owner, else it raises not owner error
-    function onlyOwnerCallback() internal view override onlyOwner returns (bool){
+    function onlyOwnerCallback() internal view override onlyOwner returns (bool) {
         return true;
     }
 }
