@@ -14,7 +14,8 @@ import "@openzeppelin/hardhat-upgrades";
 const result = dotenv.config()
 
 const privateKey = process.env.PRIVATE_KEY || "";
-const etherscanApiKey = process.env.ETHERSCAN_API_KEY || "";
+const etherscanAPIKey = process.env.ETHERSCAN_API_KEY || "";
+const polygonscanAPIKey = process.env.POLYGONSCAN_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -37,8 +38,10 @@ const config: HardhatUserConfig = {
   },
   etherscan: {
     apiKey: {
-      mainnet: etherscanApiKey ,
-      goerli: etherscanApiKey,
+      mainnet: etherscanAPIKey,
+      goerli: etherscanAPIKey,
+      sepolia: etherscanAPIKey,
+      polygonMumbai: polygonscanAPIKey,
     }
   },
   networks: {
@@ -58,12 +61,17 @@ const config: HardhatUserConfig = {
       accounts: [privateKey],
       gas: 12450000
     },
+    sepolia: {
+      url: process.env.SEPOLIA_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
     mumbai: {
       url: process.env.MUMBAI_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     },
-    sepolia: {
+    polygon: {
       url: process.env.POLYGON_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
