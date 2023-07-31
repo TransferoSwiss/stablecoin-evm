@@ -59,4 +59,13 @@ npx hardhat node
 npx hardhat run scripts/deploy.ts --network NETWORK_NAME
 ```
 
+
+## Verifying Contract - if needed
+
+1. Verify 
+
+```bash
+npx hardhat verify --network NETWORK_NAME --contract contracts/ARZToken.sol:ARZToken CONTRACT_ADDRESS
+```
+
 Copyright (c) 2023 Transfero.
