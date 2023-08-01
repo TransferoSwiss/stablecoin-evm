@@ -9,6 +9,7 @@ import "hardhat-gas-reporter";
 import "hardhat-log-remover";
 import "hardhat-contract-sizer";
 import "@openzeppelin/hardhat-upgrades";
+import "hardhat-abi-exporter";
 
 
 const result = dotenv.config()
@@ -42,6 +43,7 @@ const config: HardhatUserConfig = {
       goerli: etherscanAPIKey,
       sepolia: etherscanAPIKey,
       polygonMumbai: polygonscanAPIKey,
+      polygon: polygonscanAPIKey,
     }
   },
   networks: {
@@ -50,6 +52,16 @@ const config: HardhatUserConfig = {
     },
     localhost: {
       url: "http://127.0.0.1:8545",
+    },
+    bsc_testnet: {
+      url: "https://endpoints.omniatech.io/v1/bsc/testnet/public",
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    bsc: {
+      url: "https://bsc-dataseed.binance.org/",
+      accounts: [privateKey],
+      gas: 12450000
     },
     goerli: {
       url: process.env.GOERLI_RPC_ENDPOINT,
@@ -82,7 +94,17 @@ const config: HardhatUserConfig = {
     gasPrice: 150,
     enabled: (process.env.REPORT_GAS) ? true : false,
     coinmarketcap: process.env.COINMARKETCAP_KEY,
-  }
+  },
+  abiExporter: [
+    {
+      path: './abi/pretty',
+      pretty: true,
+    },
+    {
+      path: './abi/ugly',
+      pretty: false,
+    },
+  ]
 }
 
 export default config;
