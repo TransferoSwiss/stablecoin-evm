@@ -54,12 +54,12 @@ const config: HardhatUserConfig = {
       url: "http://127.0.0.1:8545",
     },
     bsc_testnet: {
-      url: "https://endpoints.omniatech.io/v1/bsc/testnet/public",
+      url: process.env.BSC_TESTNET_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     },
     bsc: {
-      url: "https://bsc-dataseed.binance.org/",
+      url: process.env.BSC_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     },
