@@ -88,6 +88,10 @@ const config: HardhatUserConfig = {
       accounts: [privateKey],
       gas: 12450000
     },
+    zeniq: {
+      url: process.env.ZENIQ_RPC_ENDPOINT,
+      accounts: [privateKey]
+    }
   },
   gasReporter: {
     currency: 'USD',
