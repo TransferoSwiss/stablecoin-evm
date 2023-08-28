@@ -17,6 +17,7 @@ const result = dotenv.config()
 const privateKey = process.env.PRIVATE_KEY || "";
 const etherscanAPIKey = process.env.ETHERSCAN_API_KEY || "";
 const polygonscanAPIKey = process.env.POLYGONSCAN_API_KEY || "";
+const bscscanAPIKey = process.env.BSCSCAN_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -44,6 +45,8 @@ const config: HardhatUserConfig = {
       sepolia: etherscanAPIKey,
       polygonMumbai: polygonscanAPIKey,
       polygon: polygonscanAPIKey,
+      bsc_testnet: bscscanAPIKey,
+      bsc: bscscanAPIKey
     }
   },
   networks: {
