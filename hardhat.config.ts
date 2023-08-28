@@ -46,7 +46,11 @@ const config: HardhatUserConfig = {
       polygonMumbai: polygonscanAPIKey,
       polygon: polygonscanAPIKey,
       bsc_testnet: bscscanAPIKey,
-      bsc: bscscanAPIKey
+      bsc: bscscanAPIKey,
+      moonbeam: "",
+      moonbeam_testnet: "",
+      arbitrum: "",
+      arbitrum_testnet: ""
     }
   },
   networks: {
@@ -93,6 +97,22 @@ const config: HardhatUserConfig = {
     },
     zeniq: {
       url: process.env.ZENIQ_RPC_ENDPOINT,
+      accounts: [privateKey]
+    },
+    moonbeam: {
+      url: process.env.MOONBEAM_RPC_ENDPOINT,
+      accounts: [privateKey]
+    },
+    moonbeam_testnet: {
+      url: process.env.MOONBEAM_TESTNET_RPC_ENDPOINT,
+      accounts: [privateKey]
+    },
+    arbitrum: {
+      url: process.env.ARBITRUM_RPC_ENDPOINT,
+      accounts: [privateKey]
+    },
+    arbitrum_testnet: {
+      url: process.env.ARBITRUM_TESTNET_RPC_ENDPOINT,
       accounts: [privateKey]
     }
   },
