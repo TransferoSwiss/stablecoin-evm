@@ -9,3 +9,4 @@ artifacts
 .openzeppelin
 src/types
 .DS_store
+abi/*

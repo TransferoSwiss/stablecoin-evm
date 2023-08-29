@@ -59,13 +59,16 @@ npx hardhat node
 npx hardhat run scripts/deploy.ts --network NETWORK_NAME
 ```
 
-
 ## Verifying Contract - if needed
 
-1. Verify 
+1. Verify in Etherscan like platforms
+
+We are using [hardhat verify plugin](https://hardhat.org/hardhat-runner/plugins/nomicfoundation-hardhat-verify) that allows us to verify our contracts in blockchain explorers that uses etherscan platform.
+
+Example
 
 ```bash
-npx hardhat verify --network NETWORK_NAME --contract contracts/ARZToken.sol:ARZToken CONTRACT_ADDRESS
+npx hardhat verify --network NETWORK_NAME --contract contracts/ARZToken.sol:ARZToken CONTRACT_ADDRESS CONSTRUCTOR_ARGUMENTS
 ```
 
 Copyright (c) 2023 Transfero.

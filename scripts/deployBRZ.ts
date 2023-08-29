@@ -20,6 +20,9 @@ async function main() {
     ["BRZ Token", "BRZ", "BRZ Token", 18, deployerAddr, safeMinter, safeMinter, deployerAddr],
     { initializer: 'initialize' }
   );
+
+  const logicAddr = await upgrades.erc1967.getImplementationAddress(brzProxy.address);
+  console.log("Logic address:", logicAddr);
   console.log("Proxy deployed at:", brzProxy.address);
 
   // configure minter 1000000000000000000000000
