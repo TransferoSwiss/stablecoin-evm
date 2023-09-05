@@ -18,6 +18,8 @@ const privateKey = process.env.PRIVATE_KEY || "";
 const etherscanAPIKey = process.env.ETHERSCAN_API_KEY || "";
 const polygonscanAPIKey = process.env.POLYGONSCAN_API_KEY || "";
 const bscscanAPIKey = process.env.BSCSCAN_API_KEY || "";
+const moonscanAPIKey = process.env.MOONSCAN_API_KEY || "";
+const arbiscanAPIKey = process.env.ARBISCAN_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -45,12 +47,12 @@ const config: HardhatUserConfig = {
       sepolia: etherscanAPIKey,
       polygonMumbai: polygonscanAPIKey,
       polygon: polygonscanAPIKey,
-      bsc_testnet: bscscanAPIKey,
+      bscTestnet: bscscanAPIKey,
       bsc: bscscanAPIKey,
-      moonbeam: "",
-      moonbeam_testnet: "",
-      arbitrum: "",
-      arbitrum_testnet: ""
+      moonbeam: moonscanAPIKey,
+      moonbaseAlpha: moonscanAPIKey,
+      arbitrumOne: arbiscanAPIKey,
+      arbitrumGoerli: arbiscanAPIKey
     }
   },
   networks: {
@@ -60,7 +62,7 @@ const config: HardhatUserConfig = {
     localhost: {
       url: "http://127.0.0.1:8545",
     },
-    bsc_testnet: {
+    bscTestnet: {
       url: process.env.BSC_TESTNET_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
@@ -85,7 +87,7 @@ const config: HardhatUserConfig = {
       accounts: [privateKey],
       gas: 12450000
     },
-    mumbai: {
+    polygonMumbai: {
       url: process.env.MUMBAI_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
@@ -101,19 +103,23 @@ const config: HardhatUserConfig = {
     },
     moonbeam: {
       url: process.env.MOONBEAM_RPC_ENDPOINT,
-      accounts: [privateKey]
+      accounts: [privateKey],
+      gas: 12450000
     },
-    moonbeam_testnet: {
-      url: process.env.MOONBEAM_TESTNET_RPC_ENDPOINT,
-      accounts: [privateKey]
+    moonbaseAlpha: {
+      url: process.env.MOONBASE_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
     },
-    arbitrum: {
+    arbitrumOne: {
       url: process.env.ARBITRUM_RPC_ENDPOINT,
-      accounts: [privateKey]
+      accounts: [privateKey],
+      gas: 12450000
     },
-    arbitrum_testnet: {
-      url: process.env.ARBITRUM_TESTNET_RPC_ENDPOINT,
-      accounts: [privateKey]
+    arbitrumGoerli: {
+      url: process.env.ARBITRUM_GOERLI_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
     }
   },
   gasReporter: {
