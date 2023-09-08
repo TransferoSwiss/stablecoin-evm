@@ -71,4 +71,12 @@ Example
 npx hardhat verify --network NETWORK_NAME --contract contracts/ARZToken.sol:ARZToken CONTRACT_ADDRESS CONSTRUCTOR_ARGUMENTS
 ```
 
+## Mint tokens
+
+To mint tokens in testnet you can run this command inserting the right parameters, but remember that the SAFEADMIN env address must be equal the address of the deployer wallet.
+
+```bash
+npx hardhat mint --contract CONTRACT_ADDRESS --to RECIPIENT_ADDRESS --amount AMOUNT
+```
+
 Copyright (c) 2023 Transfero.

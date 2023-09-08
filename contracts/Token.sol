@@ -27,10 +27,10 @@ import "./custom_imports/Blacklistable.sol";
  */
 
 /**
- * @title FiatToken
- * @dev ERC20 Token backed by fiat reserves
+ * @title Token
+ * @dev ERC20 Token
  */
-contract ARZToken is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
+contract Token is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
 
     string public _currency;
     address public masterMinter;

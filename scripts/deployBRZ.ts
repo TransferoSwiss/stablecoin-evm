@@ -1,4 +1,5 @@
 import { ethers, upgrades } from "hardhat";
+import hre from  "hardhat";
 
 async function main() {
   const [deployer] = await ethers.getSigners();
@@ -41,6 +42,17 @@ async function main() {
   const transferOwnershipReceipt = await transferOwnershipTx.wait();
   console.log("Proxy admin changed:", transferOwnershipReceipt.events[0].args);
   console.log("Proxy admin changed to:", await brzProxy.owner());
+
+
+  //wait for 5 block transactions to ensure deployment before verifying
+  await brzProxy.deployTransaction.wait(5);
+
+  //verify (source: https://hardhat.org/hardhat-runner/plugins/nomiclabs-hardhat-etherscan#using-programmatically)
+  await hre.run("verify:verify", {
+     address: myContract.address,
+     contract: "contracts/MyContract.sol:MyContract", //Filename.sol:ClassName
+     constructorArguments: [arg1, arg2, arg3],
+  });
 }
 
 main()

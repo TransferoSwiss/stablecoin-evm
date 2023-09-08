@@ -14,7 +14,7 @@ import "hardhat-abi-exporter";
 
 const result = dotenv.config()
 
-const privateKey = process.env.PRIVATE_KEY || "";
+const privateKey = process.env.DEPLOYER_PRIVATE_KEY || "";
 const etherscanAPIKey = process.env.ETHERSCAN_API_KEY || "";
 const polygonscanAPIKey = process.env.POLYGONSCAN_API_KEY || "";
 const bscscanAPIKey = process.env.BSCSCAN_API_KEY || "";
@@ -24,6 +24,9 @@ const arbiscanAPIKey = process.env.ARBISCAN_API_KEY || "";
 if (result.error) {
   throw result.error;
 }
+
+// Imported after dotenv incase any of these need env variables
+import './tasks/index';
 
 const config: HardhatUserConfig = {
   defaultNetwork: 'hardhat',

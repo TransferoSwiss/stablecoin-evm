@@ -5,7 +5,7 @@ import "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.so
 
 ///@title this is the PROXY contract -- this contract should not be modified, and does not need to be redeployed
 ///@dev this should be deployed second
-contract BRZTokenProxy is TransparentUpgradeableProxy {
+contract TokenProxy is TransparentUpgradeableProxy {
 
     ///@dev Proxy constructor, will link it to a logic contract and give this contract a Proxy admin
     ///@param _logic address of the security LOGIC contract
