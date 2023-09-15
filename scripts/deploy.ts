@@ -21,9 +21,10 @@ async function main() {
 
   if (process.env.VERIFY_CONTRACTS === 'true') {
     console.log("Verifying contracts...");
-    const verified = await verify(
+    await verify(
       deployed.deployedAddresses.proxyAddress, 
-      [name, symbol, currency, decimalsStr, masterMinter, pauser, blacklister, deployerAddr]);
+      [deployed.deployedAddresses.logicAddress, deployerAddr]
+    );
   }
 }
 
