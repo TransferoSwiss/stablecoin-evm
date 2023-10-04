@@ -1,6 +1,6 @@
-# Mr. Black ERC20 Token Project
+# Managed ERC-20
 
-This repository contains the implementation for the `MrBlackToken` smart contract which is an ERC20 token that's backed by fiat reserves and has additional features such as being pausable and having a blacklist.
+This repository contains the implementation for a managed ERC-20 smart contract with features such as being upgradable via Openzeppelin Proxy pattern, pausable and having a blacklist and others.
 
 The smart contract is written in Solidity and is meant to be deployed on the various EVM-compatible blockchains.
 
@@ -10,7 +10,7 @@ The smart contract is written in Solidity and is meant to be deployed on the var
   - It has an owner (with certain permissions).
   - It can be paused/unpaused by the owner.
   - It has a blacklist functionality.
-  - It has a master minter that can mint tokens.
+  - It has a master minter that can mint tokens and add remove other minters.
 
 ## Pre-requisites
 
@@ -68,7 +68,7 @@ We are using [hardhat verify plugin](https://hardhat.org/hardhat-runner/plugins/
 Example
 
 ```bash
-npx hardhat verify --network NETWORK_NAME --contract contracts/ARZToken.sol:ARZToken CONTRACT_ADDRESS CONSTRUCTOR_ARGUMENTS
+npx hardhat verify --network NETWORK_NAME --contract contracts/Token.sol:Token CONTRACT_ADDRESS CONSTRUCTOR_ARGUMENTS
 ```
 
 ## Mint tokens
