@@ -6,9 +6,9 @@ async function main() {
   const [deployer] = await ethers.getSigners();
   const deployerAddr = await deployer.getAddress();
 
-  const name = "Test Token";
-  const symbol = "TST";
-  const currency = "Test";
+  const name = "Test V2 Token";
+  const symbol = "TSTV2";
+  const currency = "TestV2";
   const decimalsStr = "18";
   const masterMinter = deployerAddr;
   const pauser = deployerAddr;
