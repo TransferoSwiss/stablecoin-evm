@@ -20,6 +20,7 @@ const polygonscanAPIKey = process.env.POLYGONSCAN_API_KEY || "";
 const bscscanAPIKey = process.env.BSCSCAN_API_KEY || "";
 const moonscanAPIKey = process.env.MOONSCAN_API_KEY || "";
 const arbiscanAPIKey = process.env.ARBISCAN_API_KEY || "";
+const snowtraceAPIKey = process.env.SNOWTRACE_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -55,8 +56,30 @@ const config: HardhatUserConfig = {
       moonbeam: moonscanAPIKey,
       moonbaseAlpha: moonscanAPIKey,
       arbitrumOne: arbiscanAPIKey,
-      arbitrumGoerli: arbiscanAPIKey
+      arbitrumGoerli: arbiscanAPIKey,
+      avalanche: snowtraceAPIKey,
+      avalancheFujiTestnet: snowtraceAPIKey,
+      mantle: etherscanAPIKey,
+      mantleTest: etherscanAPIKey
+    },
+    customChains: [
+      {
+          network: "mantleTest",
+          chainId: 5001,
+          urls: {
+            apiURL: "https://explorer.testnet.mantle.xyz/api",
+            browserURL: "https://explorer.testnet.mantle.xyz"
+          }
+      },
+      {
+        network: "mantle",
+        chainId: 5000,
+        urls: {
+          apiURL: "https://explorer.mantle.xyz/api",
+          browserURL: "https://explorer.mantle.xyz"
+        }
     }
+    ]
   },
   networks: {
     hardhat: {
@@ -121,6 +144,26 @@ const config: HardhatUserConfig = {
     },
     arbitrumGoerli: {
       url: process.env.ARBITRUM_GOERLI_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    avalanche: {
+      url: process.env.AVALANCHE_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    avalancheFujiTestnet: {
+      url: process.env.AVALANCHE_FUJI_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    mantle: {
+      url: process.env.MANTLE_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    mantleTest: {
+      url: process.env.MANTLE_TEST_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     }
