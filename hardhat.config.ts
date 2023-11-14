@@ -162,8 +162,8 @@ const config: HardhatUserConfig = {
       accounts: [privateKey],
       gas: 12450000
     },
-    mantleTest: {
-      url: process.env.MANTLE_TEST_RPC_ENDPOINT,
+    mantleTestnet: {
+      url: process.env.MANTLE_TESTNET_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     }
