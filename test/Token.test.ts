@@ -1,6 +1,7 @@
 import { ethers, upgrades } from "hardhat";
 import { Contract, ContractFactory, Signer } from "ethers";
 import { assert, expect } from "chai";
+import { log } from "console";
 
 
 describe("Token", function() {
@@ -11,9 +12,9 @@ describe("Token", function() {
 
   beforeEach(async function() {
     [owner, minter, nonMinter] = await ethers.getSigners();
-    ownerAddress = await owner.getAddress();
-    minterAddr = await minter.getAddress();
-    nonMinterAddr = await nonMinter.getAddress();
+      ownerAddress = await owner.getAddress();
+      minterAddr = await minter.getAddress();
+      nonMinterAddr = await nonMinter.getAddress();
 
     TokenFactory = await ethers.getContractFactory("Token");
     token = await upgrades.deployProxy(TokenFactory, ["Test Token", "TST", "Test", 18, minterAddr, minterAddr, minterAddr, ownerAddress]);
@@ -56,54 +57,70 @@ describe("Token", function() {
         });
 
         it("Should transfer tokens between accounts", async function() {
-
-          await token.connect(minter).mint(ownerAddress, ethers.utils.parseUnits("1000", 18));
-          // Transfer 50 tokens from owner to nonMinter.
-          await token.connect(owner).transfer(nonMinterAddr, 50);
-          expect(await token.balanceOf(ownerAddress)).to.equal(950);
-          expect(await token.balanceOf(nonMinterAddr)).to.equal(50);
-        });
+          // Mint tokens first for the transfer to be possible
+          const mintAmount = ethers.utils.parseUnits("1000", 18);
+          await token.connect(minter).configureMinter(minterAddr, mintAmount);
+          await token.connect(minter).mint(nonMinterAddr, mintAmount);
+      
+          // Transfer 50 tokens from nonMinter to owner.
+          await token.connect(nonMinter).transfer(ownerAddress, ethers.utils.parseUnits("50", 18));
+      
+          const finalNonMinterBalance = await token.balanceOf(nonMinterAddr);
+          const finalOwnerBalance = await token.balanceOf(ownerAddress);
+      
+          expect(finalNonMinterBalance).to.equal(mintAmount.sub(ethers.utils.parseUnits("50", 18)));
+          expect(finalOwnerBalance).to.equal(ethers.utils.parseUnits("50", 18));
+      });      
 
         it("should allow the owner to mint tokens", async function() {
           const mintAmount = ethers.utils.parseUnits("1000", 18);
-          await token.connect(minter).mint(mintAmount);
-          const vaultBalance = await token.balanceOf(minterAddr);
-          assert(vaultBalance.eq(mintAmount));
-        });
+          await token.connect(minter).configureMinter(ownerAddress, mintAmount);
+          await token.connect(owner).mint(ownerAddress, mintAmount);
       
+          const finalBalance = await token.balanceOf(ownerAddress);
+          expect(finalBalance).to.equal(mintAmount);
+      });      
+
         it("should not allow non-minters to mint tokens", async function() {
           const mintAmount = ethers.utils.parseUnits("1000", 18);
-          await expect(token.connect(nonMinter).mint(mintAmount)).to.be.rejectedWith("caller is not a minter");
-        });
-      
+          await expect(token.connect(nonMinter).mint(nonMinterAddr, mintAmount))
+              .to.be.revertedWith("caller is not a minter");
+      });      
+
         it("should allow minters to burn their tokens", async function() {
           const mintAmount = ethers.utils.parseUnits("1000", 18);
+          const caller = token.connect(minter);
+          await caller.configureMinter(minterAddr, mintAmount)
+          await caller.mint(minterAddr, mintAmount);
+      
           const burnAmount = ethers.utils.parseUnits("500", 18);
-          await token.connect(minter).mint(mintAmount);
           await token.connect(minter).burn(burnAmount);
-          const remainingBalance = await token.balanceOf(minterAddr);
-          assert(remainingBalance.eq(mintAmount.sub(burnAmount)));
-        });
+      
+          const finalBalance = await token.balanceOf(minterAddr);
+          expect(finalBalance).to.be.equal(mintAmount.sub(burnAmount));
+      });
       
         it("should not allow non-minters to burn tokens", async function() {
           const burnAmount = ethers.utils.parseUnits("100", 18);
-          await expect(token.connect(nonMinter).burn(burnAmount)).to.be.rejectedWith("caller is not a minter");
-        });
+          await expect(token.connect(nonMinter).burn(burnAmount))
+              .to.be.revertedWith("caller is not a minter");
+      });      
       
         it("should allow the pauser to pause the contract", async function() {
           await token.connect(minter).pause();
-          assert(await token.paused());
+          expect(await token.paused()).to.be.true;
         });
-      
+
         it("should not allow non-pausers to pause the contract", async function() {
-          await expect(token.connect(nonMinter).pause()).to.be.rejectedWith("caller is not the pauser");
-        });
+          await expect(token.connect(nonMinter).pause())
+              .to.be.revertedWith("caller is not the pauser");
+      });
       
         it("should allow to approve spending of tokens", async function() {
           const approvalAmount = ethers.utils.parseUnits("100", 18);
-          await token.connect(nonMinter).approve(nonMinter.getAddress(), approvalAmount);
-          const allowance = await token.allowance(ownerAddress, nonMinterAddr);
-          assert(allowance.eq(approvalAmount));
+          await token.connect(nonMinter).approve(ownerAddress, approvalAmount);
+          const allowance = await token.allowance(nonMinterAddr, ownerAddress);
+          expect(allowance).to.equal(approvalAmount);
         });
 
     });

@@ -5,6 +5,7 @@ import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 import "./modified_oz_imports/ERC20PausableUpgradeable.sol";
 import "./custom_imports/Blacklistable.sol";
 
+
 /**
  * Copyright CENTRE SECZ 2018
  *
@@ -82,7 +83,7 @@ contract Token is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
      * @dev Throws if called by any account other than a minter
      */
     modifier onlyMinters() {
-        require(minters[msg.sender] == true);
+        require(minters[msg.sender] == true, "caller is not a minter");
         _;
     }
 
@@ -100,9 +101,9 @@ contract Token is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
         notBlacklisted(_to)
         returns (bool)
     {
-        require(_amount > 0);
+        require(_amount > 0, "amount has to be greater than 0");
         uint256 mintingAllowedAmount = minterAllowed[msg.sender];
-        require(_amount <= mintingAllowedAmount);
+        require(_amount <= mintingAllowedAmount, "amount has to be less than or equal to the minter's allowance");
 
         minterAllowed[msg.sender] = mintingAllowedAmount - _amount;
         _mint(_to, _amount);
@@ -115,7 +116,7 @@ contract Token is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
      * @dev Throws if called by any account other than the masterMinter
      */
     modifier onlyMasterMinter() {
-        require(msg.sender == masterMinter);
+        require(msg.sender == masterMinter, "caller is not the master minter");
         _;
     }
 
@@ -212,7 +213,7 @@ contract Token is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
         notBlacklisted(_from)
         returns (bool)
     {
-        require(_to != address(0));
+        require(_to != address(0), "ERC20: transfer to the zero address");
         address spender = msg.sender;
         _spendAllowance(_from, spender, _value);
         _transfer(_from, _to, _value);
@@ -282,13 +283,13 @@ contract Token is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
         onlyMinters
         notBlacklisted(msg.sender)
     {
-        require(_amount > 0);
+        require(_amount > 0, "amount has to be greater than 0");
         _burn(msg.sender, _amount);
         emit Burn(msg.sender, _amount);
     }
 
     function updateMasterMinter(address _newMasterMinter) public onlyOwner {
-        require(_newMasterMinter != address(0));
+        require(_newMasterMinter != address(0), "new master minter cannot be 0 address");
         masterMinter = _newMasterMinter;
         emit MasterMinterChanged(masterMinter);
     }
@@ -297,7 +298,7 @@ contract Token is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
      * @dev throws if called by any account other than the pauser
      */
     modifier onlyPauser() {
-        require(msg.sender == pauser);
+        require(msg.sender == pauser, "caller is not the pauser");
         _;
     }
 
