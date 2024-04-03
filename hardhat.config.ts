@@ -21,6 +21,7 @@ const bscscanAPIKey = process.env.BSCSCAN_API_KEY || "";
 const moonscanAPIKey = process.env.MOONSCAN_API_KEY || "";
 const arbiscanAPIKey = process.env.ARBISCAN_API_KEY || "";
 const snowtraceAPIKey = process.env.SNOWTRACE_API_KEY || "";
+const gnosisscanAPIKey = process.env.GNOSISSCAN_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -60,11 +61,12 @@ const config: HardhatUserConfig = {
       avalanche: snowtraceAPIKey,
       avalancheFujiTestnet: snowtraceAPIKey,
       mantle: etherscanAPIKey,
-      mantleTest: etherscanAPIKey
+      mantleTestnet: etherscanAPIKey,
+      gnosis: gnosisscanAPIKey
     },
     customChains: [
       {
-          network: "mantleTest",
+          network: "mantleTestnet",
           chainId: 5001,
           urls: {
             apiURL: "https://explorer.testnet.mantle.xyz/api",
@@ -164,6 +166,11 @@ const config: HardhatUserConfig = {
     },
     mantleTestnet: {
       url: process.env.MANTLE_TESTNET_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    gnosis: {
+      url: process.env.GNOSIS_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     }
