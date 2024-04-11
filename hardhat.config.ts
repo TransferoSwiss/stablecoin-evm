@@ -22,6 +22,7 @@ const moonscanAPIKey = process.env.MOONSCAN_API_KEY || "";
 const arbiscanAPIKey = process.env.ARBISCAN_API_KEY || "";
 const snowtraceAPIKey = process.env.SNOWTRACE_API_KEY || "";
 const gnosisscanAPIKey = process.env.GNOSISSCAN_API_KEY || "";
+const tronscanAPIKey = process.env.TRONSCAN_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -62,7 +63,8 @@ const config: HardhatUserConfig = {
       avalancheFujiTestnet: snowtraceAPIKey,
       mantle: etherscanAPIKey,
       mantleTestnet: etherscanAPIKey,
-      gnosis: gnosisscanAPIKey
+      gnosis: gnosisscanAPIKey,
+      tron: tronscanAPIKey
     },
     customChains: [
       {
@@ -80,7 +82,15 @@ const config: HardhatUserConfig = {
           apiURL: "https://explorer.mantle.xyz/api",
           browserURL: "https://explorer.mantle.xyz"
         }
-    }
+      },
+      {
+        network: "tron",
+        chainId: 1,
+        urls: {
+          apiURL: "https://apilist.tronscanapi.com",
+          browserURL: "https://tronscan.org"
+        }
+      }
     ]
   },
   networks: {
@@ -171,6 +181,11 @@ const config: HardhatUserConfig = {
     },
     gnosis: {
       url: process.env.GNOSIS_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    tron: {
+      url: process.env.TRON_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     }
