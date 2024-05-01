@@ -110,11 +110,6 @@ const config: HardhatUserConfig = {
       accounts: [privateKey],
       gas: 12450000
     },
-    goerli: {
-      url: process.env.GOERLI_RPC_ENDPOINT,
-      accounts: [privateKey],
-      gas: 12450000
-    },
     mainnet: {
       url: process.env.MAINNET_RPC_ENDPOINT,
       accounts: [privateKey],
@@ -184,11 +179,6 @@ const config: HardhatUserConfig = {
       accounts: [privateKey],
       gas: 12450000
     },
-    tron: {
-      url: process.env.TRON_RPC_ENDPOINT,
-      accounts: [privateKey],
-      gas: 12450000
-    }
   },
   gasReporter: {
     currency: 'USD',
