@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // OpenZeppelin Contracts v4.4.1 (token/ERC20/extensions/ERC20Pausable.sol)
 
-pragma solidity 0.8.17;
+pragma solidity 0.8.25;
 
 import "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
@@ -9,7 +9,7 @@ import "./ERC20Upgradeable.sol";
 
 /**
 * Modifications:
-    - fixed pragma to 0.8.17
+    - fixed pragma to 0.8.25
     - changed import of erc20upgradeable to use our modified version
     - removed unused initializer
 */
