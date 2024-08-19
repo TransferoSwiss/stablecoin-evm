@@ -22,7 +22,9 @@ const moonscanAPIKey = process.env.MOONSCAN_API_KEY || "";
 const arbiscanAPIKey = process.env.ARBISCAN_API_KEY || "";
 const snowtraceAPIKey = process.env.SNOWTRACE_API_KEY || "";
 const gnosisscanAPIKey = process.env.GNOSISSCAN_API_KEY || "";
-const tronscanAPIKey = process.env.TRONSCAN_API_KEY || "";
+const basescanAPIKey = process.env.BASESCAN_API_KEY || "";
+const optimismAPIKey = process.env.OPTIMISM_API_KEY || "";
+const celoscanAPIKey = process.env.CELOSCAN_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -64,7 +66,9 @@ const config: HardhatUserConfig = {
       mantle: etherscanAPIKey,
       mantleTestnet: etherscanAPIKey,
       gnosis: gnosisscanAPIKey,
-      tron: tronscanAPIKey
+      base: basescanAPIKey,
+      optimisticEthereum: optimismAPIKey,
+      celo: celoscanAPIKey
     },
     customChains: [
       {
@@ -84,13 +88,21 @@ const config: HardhatUserConfig = {
         }
       },
       {
-        network: "tron",
-        chainId: 1,
+        network: "base",
+        chainId: 8453,
         urls: {
-          apiURL: "https://apilist.tronscanapi.com",
-          browserURL: "https://tronscan.org"
+          apiURL: "https://api.basescan.org/api",
+          browserURL: "https://basescan.org/"
         }
-      }
+      },
+      {
+        network: "celo",
+        chainId: 42220,
+        urls: {
+          apiURL: "https://api.celoscan.io/api",
+          browserURL: "https://celoscan.io/"
+        }
+      },
     ]
   },
   networks: {
@@ -179,6 +191,21 @@ const config: HardhatUserConfig = {
       accounts: [privateKey],
       gas: 12450000
     },
+    base: {
+      url: process.env.BASE_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    optimisticEthereum: {
+      url: process.env.OPTIMISM_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    celo: {
+      url: process.env.CELO_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    }
   },
   gasReporter: {
     currency: 'USD',
