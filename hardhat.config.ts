@@ -61,6 +61,7 @@ const config: HardhatUserConfig = {
       moonbaseAlpha: moonscanAPIKey,
       arbitrumOne: arbiscanAPIKey,
       arbitrumGoerli: arbiscanAPIKey,
+      arbitrumSepolia: arbiscanAPIKey,
       avalanche: snowtraceAPIKey,
       avalancheFujiTestnet: snowtraceAPIKey,
       mantle: etherscanAPIKey,
@@ -93,6 +94,14 @@ const config: HardhatUserConfig = {
         urls: {
           apiURL: "https://api.basescan.org/api",
           browserURL: "https://basescan.org/"
+        }
+      },
+      {
+        network: "arbitrumSepolia",
+        chainId: 421614,
+        urls: {
+          apiURL: "https://api-sepolia.arbiscan.io/api",
+          browserURL: "https://sepolia.arbiscan.io/"
         }
       },
       {
@@ -163,6 +172,11 @@ const config: HardhatUserConfig = {
     },
     arbitrumGoerli: {
       url: process.env.ARBITRUM_GOERLI_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    arbitrumSepolia: {
+      url: process.env.ARBITRUM_SEPOLIA_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     },
