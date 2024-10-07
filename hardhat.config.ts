@@ -69,7 +69,8 @@ const config: HardhatUserConfig = {
       gnosis: gnosisscanAPIKey,
       base: basescanAPIKey,
       optimisticEthereum: optimismAPIKey,
-      celo: celoscanAPIKey
+      celo: celoscanAPIKey,
+      chiliz: celoscanAPIKey
     },
     customChains: [
       {
@@ -110,6 +111,14 @@ const config: HardhatUserConfig = {
         urls: {
           apiURL: "https://api.celoscan.io/api",
           browserURL: "https://celoscan.io/"
+        }
+      },
+      {
+        network: "chiliz",
+        chainId: 88888,
+        urls: {
+          apiURL: "https://scan.chiliz.com/api",
+          browserURL: "https://scan.chiliz.com/"
         }
       },
     ]
@@ -217,6 +226,11 @@ const config: HardhatUserConfig = {
     },
     celo: {
       url: process.env.CELO_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    chiliz: {
+      url: process.env.CHILIZ_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     }
