@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import { task, HardhatUserConfig } from "hardhat/config";
+import { HardhatUserConfig } from "hardhat/config";
 
 import "@nomicfoundation/hardhat-toolbox";
 import '@typechain/hardhat';
@@ -14,7 +14,7 @@ import "hardhat-abi-exporter";
 
 const result = dotenv.config()
 
-const privateKey = process.env.DEPLOYER_PRIVATE_KEY || "";
+const privateKey = process.env.PRIVATE_KEY || "";
 const etherscanAPIKey = process.env.ETHERSCAN_API_KEY || "";
 const polygonscanAPIKey = process.env.POLYGONSCAN_API_KEY || "";
 const bscscanAPIKey = process.env.BSCSCAN_API_KEY || "";
