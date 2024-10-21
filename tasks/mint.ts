@@ -7,7 +7,7 @@ task("mint", "Mint new tokens")
   .setAction(async (taskArgs, hre) => {
     // Get the ContractFactory and attach it to the existing contract
     const contract = await hre.ethers.getContractFactory("Token");
-    const token = await contract.attach(taskArgs.contract);
+    const token = contract.attach(taskArgs.contract);
 
     // Mint the tokens
     const tx = await token.mint(taskArgs.to, hre.ethers.utils.parseUnits(taskArgs.amount, 18));
