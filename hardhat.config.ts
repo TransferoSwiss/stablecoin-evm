@@ -70,7 +70,8 @@ const config: HardhatUserConfig = {
       base: basescanAPIKey,
       optimisticEthereum: optimismAPIKey,
       celo: celoscanAPIKey,
-      chiliz: celoscanAPIKey
+      chiliz: celoscanAPIKey,
+      rsk: celoscanAPIKey
     },
     customChains: [
       {
@@ -119,6 +120,14 @@ const config: HardhatUserConfig = {
         urls: {
           apiURL: "https://scan.chiliz.com/api",
           browserURL: "https://scan.chiliz.com/"
+        }
+      },
+      {
+        network: "rsk",
+        chainId: 30,
+        urls: {
+          apiURL: "https://eth.blockscout.com/api",
+          browserURL: "https://rootstock.blockscout.com/"
         }
       },
     ]
@@ -231,6 +240,11 @@ const config: HardhatUserConfig = {
     },
     chiliz: {
       url: process.env.CHILIZ_RPC_ENDPOINT,
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    rsk: {
+      url: process.env.RSK_RPC_ENDPOINT,
       accounts: [privateKey],
       gas: 12450000
     }
