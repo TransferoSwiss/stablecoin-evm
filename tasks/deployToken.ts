@@ -1,15 +1,14 @@
 import { task } from "hardhat/config";
 import { verify } from '../helpers/verifier';
 import { deploy } from '../helpers/deployer';
-import { boolean, string } from "hardhat/internal/core/params/argumentTypes";
 
 
 task("deployToken", "Deploy token with proxy")
   .addParam("token", "Token to deploy")
-  .addParam("minter", "Minter of the token")
-  .addParam("admin", "Admin of the token")
-  .addParam("verify", "Verify contracts on explorers", true, boolean, true)
-  .addParam("initialMintAmount", "Initial mint allowance amount", "1000000", string, true)
+  .addOptionalParam("minter", "Minter of the token")
+  .addOptionalParam("admin", "Admin of the token")
+  .addOptionalParam("initialMintAmount", "Initial mint allowance amount", "1000000")
+  .addFlag("verify", "Verify contracts on explorers")
   .setAction(async (taskArgs, hre) => {
     const [deployer] = await hre.ethers.getSigners();
     const deployerAddr = await deployer.getAddress();
@@ -20,13 +19,16 @@ task("deployToken", "Deploy token with proxy")
       return;
     }
 
+    const minter = taskArgs.minter ?? deployerAddr;
+    const admin = taskArgs.admin ?? deployerAddr;
+
     console.log('Deploying contracts...');
     const addresses = await deploy(hre, tokenConfig.name, tokenConfig.symbol, tokenConfig.currency, tokenConfig.decimals,
-      taskArgs.minter, taskArgs.admin, taskArgs.initialMintAmount);
+      minter, admin, taskArgs.initialMintAmount);
     console.log(addresses);
-    
-    console.log("Verifying contracts...");
+
     if (taskArgs.verify) {
+      console.log("Verifying contracts...");
       await verify(hre,
         addresses.proxy.address,
         [addresses.implementation.address, deployerAddr]
