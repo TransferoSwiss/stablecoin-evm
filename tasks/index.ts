@@ -3,3 +3,7 @@ import './transferAdminOwnership';
 import './deployToken';
 import './getProxyInformation';
 import './updateProxyInformation';
+import './addMinter';
+import './removeMinter';
+import './verifyProxy';
+import './getSignerAddress';

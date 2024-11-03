@@ -1,5 +1,5 @@
-//SPDX-License-Identifier: Unlicensed
-pragma solidity 0.8.25;
+// SPDX-License-Identifier: Unlicensed
+pragma solidity ^0.8.25;
 
 abstract contract Blacklistable {
     address public blacklister;
@@ -12,8 +12,8 @@ abstract contract Blacklistable {
     /**
      * @dev Throws if called by any account other than the blacklister
      */
-    modifier onlyBlacklister() {
-        require(msg.sender == blacklister);
+    modifier onlyBlacklister() virtual {
+        require(msg.sender == blacklister, "caller is not the blacklister");
         _;
     }
 
@@ -21,16 +21,17 @@ abstract contract Blacklistable {
      * @dev Throws if argument account is blacklisted
      * @param _account The address to check
      */
-    modifier notBlacklisted(address _account) {
-        require(blacklisted[_account] == false);
+    modifier notBlacklisted(address _account) virtual {
+        require(!blacklisted[_account], "blacklisted");
         _;
     }
 
     /**
      * @dev Checks if account is blacklisted
      * @param _account The address to check
+     * @return bool indicating if the account is blacklisted
      */
-    function isBlacklisted(address _account) public view returns (bool) {
+    function isBlacklisted(address _account) public view virtual returns (bool) {
         return blacklisted[_account];
     }
 
@@ -52,16 +53,19 @@ abstract contract Blacklistable {
         emit UnBlacklisted(_account);
     }
 
-    function updateBlacklister(address _newBlacklister) public {
-        require(onlyOwnerCallback());
-        require(_newBlacklister != address(0));
-        blacklister = _newBlacklister;
-        emit BlacklisterChanged(blacklister);
+    /**
+     * @dev Updates the blacklister address. Can only be called by the owner.
+     * @param newBlacklister The new blacklister address.
+     */
+    function updateBlacklister(address newBlacklister) public virtual {
+        require(onlyOwnerCallback(), "caller is not the owner");
+        require(newBlacklister != address(0), "invalid blacklister address");
+        blacklister = newBlacklister;
+        emit BlacklisterChanged(newBlacklister);
     }
 
     /**
-    * @dev Serves as a hook to the contract that inherits from this one,
-    * implement it with onlyOwner modifier
-     */
-    function onlyOwnerCallback() internal virtual returns (bool);
+    * @dev Callback function to be implemented by inheriting contracts to enforce ownership check.
+    */
+    function onlyOwnerCallback() internal view virtual returns (bool);
 }

@@ -2,6 +2,7 @@ node_modules
 .env
 coverage
 coverage.json
+gas-report.txt
 typechain
 typechain-types
 cache
@@ -9,4 +10,6 @@ artifacts
 .openzeppelin
 src/types
 .DS_store
+contracts/.DS_store
 abi/*
+.private

@@ -28,10 +28,10 @@ import "./custom_imports/Blacklistable.sol";
  */
 
 /**
- * @title Token
+ * @title TokenV2
  * @dev ERC20 Token
  */
-contract Token is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
+contract TokenV2 is OwnableUpgradeable, ERC20PausableUpgradeable, Blacklistable {
 
     string public _currency;
     address public masterMinter;

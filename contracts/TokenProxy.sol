@@ -1,7 +1,7 @@
 //SPDX-License-Identifier: Unlicensed
 pragma solidity 0.8.25;
 
-import "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol"; //proxy contract
+import "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 
 ///@title this is the PROXY contract -- this contract should not be modified, and does not need to be redeployed
 ///@dev this should be deployed second

@@ -1,16 +1,16 @@
 import dotenv from 'dotenv';
 import { HardhatUserConfig } from "hardhat/config";
+import { readJsonFile } from './helpers/utils';
 
-import "@nomicfoundation/hardhat-toolbox";
-import '@typechain/hardhat';
-import '@nomiclabs/hardhat-ethers';
+import "@typechain/hardhat";
+import "@nomicfoundation/hardhat-chai-matchers";
+import "@nomiclabs/hardhat-etherscan";
 import "solidity-coverage";
 import "hardhat-gas-reporter";
 import "hardhat-log-remover";
 import "hardhat-contract-sizer";
-import "@openzeppelin/hardhat-upgrades";
 import "hardhat-abi-exporter";
-
+import "solidity-docgen";
 
 const result = dotenv.config()
 
@@ -33,6 +33,8 @@ if (result.error) {
 // Imported after dotenv incase any of these need env variables
 import './tasks/index';
 
+const defaultRpcUrls = readJsonFile('./defaultRpcUrls.json');
+
 const config: HardhatUserConfig = {
   defaultNetwork: 'hardhat',
   solidity: {
@@ -51,16 +53,14 @@ const config: HardhatUserConfig = {
   etherscan: {
     apiKey: {
       mainnet: etherscanAPIKey,
-      goerli: etherscanAPIKey,
       sepolia: etherscanAPIKey,
-      polygonMumbai: polygonscanAPIKey,
       polygon: polygonscanAPIKey,
+      polygonAmoy: polygonscanAPIKey,
       bscTestnet: bscscanAPIKey,
       bsc: bscscanAPIKey,
       moonbeam: moonscanAPIKey,
       moonbaseAlpha: moonscanAPIKey,
       arbitrumOne: arbiscanAPIKey,
-      arbitrumGoerli: arbiscanAPIKey,
       arbitrumSepolia: arbiscanAPIKey,
       avalanche: snowtraceAPIKey,
       avalancheFujiTestnet: snowtraceAPIKey,
@@ -68,6 +68,7 @@ const config: HardhatUserConfig = {
       mantleTestnet: etherscanAPIKey,
       gnosis: gnosisscanAPIKey,
       base: basescanAPIKey,
+      baseSepolia: basescanAPIKey,
       optimisticEthereum: optimismAPIKey,
       celo: celoscanAPIKey,
       chiliz: celoscanAPIKey,
@@ -75,12 +76,28 @@ const config: HardhatUserConfig = {
     },
     customChains: [
       {
-          network: "mantleTestnet",
-          chainId: 5001,
-          urls: {
-            apiURL: "https://explorer.testnet.mantle.xyz/api",
-            browserURL: "https://explorer.testnet.mantle.xyz"
-          }
+        network: "arbitrumSepolia",
+        chainId: 421614,
+        urls: {
+          apiURL: "https://api-sepolia.arbiscan.io/api",
+          browserURL: "https://sepolia.arbiscan.io/"
+        }
+      },
+      {
+        network: "polygonAmoy",
+        chainId: 80002,
+        urls: {
+          apiURL: "https://api-amoy.polygonscan.com/api",
+          browserURL: "https://amoy.polygonscan.com/"
+        }
+      },
+      {
+        network: "mantleTestnet",
+        chainId: 5001,
+        urls: {
+          apiURL: "https://explorer.testnet.mantle.xyz/api",
+          browserURL: "https://explorer.testnet.mantle.xyz"
+        }
       },
       {
         network: "mantle",
@@ -91,19 +108,11 @@ const config: HardhatUserConfig = {
         }
       },
       {
-        network: "base",
-        chainId: 8453,
+        network: "baseSepolia",
+        chainId: 84532,
         urls: {
-          apiURL: "https://api.basescan.org/api",
-          browserURL: "https://basescan.org/"
-        }
-      },
-      {
-        network: "arbitrumSepolia",
-        chainId: 421614,
-        urls: {
-          apiURL: "https://api-sepolia.arbiscan.io/api",
-          browserURL: "https://sepolia.arbiscan.io/"
+          apiURL: "https://api-sepolia.basescan.org/api",
+          browserURL: "https://sepolia.basescan.org/"
         }
       },
       {
@@ -129,7 +138,7 @@ const config: HardhatUserConfig = {
           apiURL: "https://eth.blockscout.com/api",
           browserURL: "https://rootstock.blockscout.com/"
         }
-      },
+      }
     ]
   },
   networks: {
@@ -139,121 +148,130 @@ const config: HardhatUserConfig = {
     localhost: {
       url: "http://127.0.0.1:8545",
     },
-    bscTestnet: {
-      url: process.env.BSC_TESTNET_RPC_ENDPOINT,
-      accounts: [privateKey],
-      gas: 12450000
-    },
-    bsc: {
-      url: process.env.BSC_RPC_ENDPOINT,
-      accounts: [privateKey],
-      gas: 12450000
-    },
     mainnet: {
-      url: process.env.MAINNET_RPC_ENDPOINT,
+      url: getRpcUrl("mainnet"),
       accounts: [privateKey],
       gas: 12450000
     },
     sepolia: {
-      url: process.env.SEPOLIA_RPC_ENDPOINT,
+      url: getRpcUrl("sepolia"),
       accounts: [privateKey],
       gas: 12450000
     },
-    polygonMumbai: {
-      url: process.env.MUMBAI_RPC_ENDPOINT,
+    bscTestnet: {
+      url: getRpcUrl("bscTestnet"),
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    bsc: {
+      url: getRpcUrl("bsc"),
       accounts: [privateKey],
       gas: 12450000
     },
     polygon: {
-      url: process.env.POLYGON_RPC_ENDPOINT,
+      url: getRpcUrl("polygon"),
+      accounts: [privateKey],
+      gasPrice: 50000000000
+    },
+    polygonAmoy: {
+      url: getRpcUrl("polygonAmoy"),
       accounts: [privateKey],
       gas: 12450000
     },
     zeniq: {
-      url: process.env.ZENIQ_RPC_ENDPOINT,
+      url: getRpcUrl("zeniq"),
       accounts: [privateKey]
     },
     moonbeam: {
-      url: process.env.MOONBEAM_RPC_ENDPOINT,
+      url: getRpcUrl("moonbeam"),
       accounts: [privateKey],
       gas: 12450000
     },
     moonbaseAlpha: {
-      url: process.env.MOONBASE_RPC_ENDPOINT,
+      url: getRpcUrl("moonbaseAlpha"),
       accounts: [privateKey],
       gas: 12450000
     },
     arbitrumOne: {
-      url: process.env.ARBITRUM_RPC_ENDPOINT,
-      accounts: [privateKey],
-      gas: 12450000
-    },
-    arbitrumGoerli: {
-      url: process.env.ARBITRUM_GOERLI_RPC_ENDPOINT,
+      url: getRpcUrl("arbitrumOne"),
       accounts: [privateKey],
       gas: 12450000
     },
     arbitrumSepolia: {
-      url: process.env.ARBITRUM_SEPOLIA_RPC_ENDPOINT,
+      url: getRpcUrl("arbitrumSepolia"),
       accounts: [privateKey],
       gas: 12450000
     },
     avalanche: {
-      url: process.env.AVALANCHE_RPC_ENDPOINT,
+      url: getRpcUrl("avalanche"),
       accounts: [privateKey],
       gas: 12450000
     },
     avalancheFujiTestnet: {
-      url: process.env.AVALANCHE_FUJI_RPC_ENDPOINT,
+      url: getRpcUrl("avalancheFujiTestnet"),
       accounts: [privateKey],
       gas: 12450000
     },
     mantle: {
-      url: process.env.MANTLE_RPC_ENDPOINT,
+      url: getRpcUrl("mantle"),
       accounts: [privateKey],
       gas: 12450000
     },
     mantleTestnet: {
-      url: process.env.MANTLE_TESTNET_RPC_ENDPOINT,
+      url: getRpcUrl("mantleTestnet"),
       accounts: [privateKey],
       gas: 12450000
     },
     gnosis: {
-      url: process.env.GNOSIS_RPC_ENDPOINT,
+      url: getRpcUrl("gnosis"),
       accounts: [privateKey],
       gas: 12450000
     },
     base: {
-      url: process.env.BASE_RPC_ENDPOINT,
+      url: getRpcUrl("base"),
+      accounts: [privateKey],
+      gas: 12450000
+    },
+    baseSepolia: {
+      url: getRpcUrl("baseSepolia"),
       accounts: [privateKey],
       gas: 12450000
     },
     optimisticEthereum: {
-      url: process.env.OPTIMISM_RPC_ENDPOINT,
+      url: getRpcUrl("optimisticEthereum"),
       accounts: [privateKey],
       gas: 12450000
     },
     celo: {
-      url: process.env.CELO_RPC_ENDPOINT,
+      url: getRpcUrl("celo"),
       accounts: [privateKey],
       gas: 12450000
     },
     chiliz: {
-      url: process.env.CHILIZ_RPC_ENDPOINT,
+      url: getRpcUrl("chiliz"),
       accounts: [privateKey],
       gas: 12450000
     },
     rsk: {
-      url: process.env.RSK_RPC_ENDPOINT,
+      url: getRpcUrl("rsk"),
       accounts: [privateKey],
       gas: 12450000
     }
   },
+  docgen: {
+    outputDir: "./docs",
+    pages: "files",
+  },
   gasReporter: {
     currency: 'USD',
-    gasPrice: 150,
-    enabled: (process.env.REPORT_GAS) ? true : false,
-    coinmarketcap: process.env.COINMARKETCAP_KEY,
+    enabled: process.env.REPORT_GAS == "true" ? true : false,
+    outputFile: 'gas-report.txt',
+    L1: "ethereum",
+    L1Etherscan: etherscanAPIKey,
+    // L2: "arbitrum",
+    // L2Etherscan: arbiscanAPIKey,
+    coinmarketcap: process.env.COINMARKETCAP_API_KEY,
+    currencyDisplayPrecision: 2
   },
   abiExporter: [
     {
@@ -265,6 +283,12 @@ const config: HardhatUserConfig = {
       pretty: false,
     },
   ]
+}
+
+function getRpcUrl(key: string): string {
+  const envKey = `${key.toUpperCase()}_RPC_ENDPOINT`;
+  const envValue = process.env[envKey];
+  return envValue && envValue.trim() !== "" ? envValue : defaultRpcUrls[key];
 }
 
 export default config;

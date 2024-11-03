@@ -1,17 +1,16 @@
 import { task } from "hardhat/config";
+import { getProxyAdminContract } from "../helpers/contractsHelper";
+import '@openzeppelin/hardhat-upgrades';
 
 task("getProxyInformation", "Get proxy information")
-  .addParam("proxy", "The address of the proxy contract")
+  .addPositionalParam("proxy", "The address of the proxy contract")
   .setAction(async (taskArgs, hre) => {
     const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(taskArgs.proxy);
     const implementationAddress = await hre.upgrades.erc1967.getImplementationAddress(taskArgs.proxy);
-    
 
-    const TokenFactory = await hre.ethers.getContractFactory("Token");
-    const token = TokenFactory.attach(taskArgs.proxy);
+    const token = await hre.ethers.getContractAt("TokenV2_1", taskArgs.proxy);
 
-    const ProxyAdminFactory = await hre.ethers.getContractFactory("ProxyAdmin");
-    const proxyAdmin = ProxyAdminFactory.attach(proxyAdminAddress);
+    const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
 
     const proxyMasterMinterAddress = await token.masterMinter();
     const proxyOwnerAddress = await token.owner();

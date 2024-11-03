@@ -1,16 +1,26 @@
-import { task  } from "hardhat/config";
+import { task } from "hardhat/config";
+import { getSignerFromKv } from "../helpers/utils";
 
 task("mint", "Mint new tokens")
-  .addParam("contract", "The address of the ERC20 contract")
+  .addParam("proxy", "The address of the proxy contract")
   .addParam("to", "The address that will receive the tokens")
   .addParam("amount", "The amount of tokens to mint")
+  .addFlag("kvSigner", "Use a kv secret as the deployer private key")
   .setAction(async (taskArgs, hre) => {
     // Get the ContractFactory and attach it to the existing contract
-    const contract = await hre.ethers.getContractFactory("Token");
-    const token = contract.attach(taskArgs.contract);
+    let tokenProxy = await hre.ethers.getContractAt("TokenV2_1", taskArgs.proxy);
+    const tokenSymbol = await tokenProxy.symbol();
+
+    let [signer] = await hre.ethers.getSigners();
+    if (taskArgs.kvSigner) {
+      signer = await getSignerFromKv(tokenSymbol);
+    }
+    tokenProxy = tokenProxy.connect(signer);
+
+    const decimals = await tokenProxy.decimals();
 
     // Mint the tokens
-    const tx = await token.mint(taskArgs.to, hre.ethers.utils.parseUnits(taskArgs.amount, 18));
+    const tx = await tokenProxy.mint(taskArgs.to, hre.ethers.utils.parseUnits(taskArgs.amount, decimals));
     await tx.wait();
 
     console.log(`Minted ${taskArgs.amount} tokens to address: ${taskArgs.to}`);
