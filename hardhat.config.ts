@@ -277,10 +277,12 @@ const config: HardhatUserConfig = {
     {
       path: './abi/pretty',
       pretty: true,
+      runOnCompile: true
     },
     {
       path: './abi/ugly',
       pretty: false,
+      runOnCompile: true
     },
   ]
 }

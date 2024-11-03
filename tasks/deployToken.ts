@@ -32,7 +32,7 @@ task("deployToken", "Deploy token with proxy")
     
     let [deployer] = await hre.ethers.getSigners();
     if (taskArgs.kvSigner) {
-      deployer = await getSignerFromKv(tokenConfig.symbol);
+      deployer = await getSignerFromKv(hre, tokenConfig.symbol);
     }
 
     const deployerAddr = await deployer.getAddress();

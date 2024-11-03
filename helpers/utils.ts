@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import { getSecret } from './keyVault';
+import { HardhatRuntimeEnvironment } from 'hardhat/types';
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers';
 
 interface StringDictionary {
@@ -39,7 +40,7 @@ export const getRoleConfigurationByNetwork = (network: string): RoleConfiguratio
     return networkConfig;
 }
 
-export const getSignerFromKv = async (tokenSymbol: string): Promise<SignerWithAddress> => {
+export const getSignerFromKv = async (hre: HardhatRuntimeEnvironment ,tokenSymbol: string): Promise<SignerWithAddress> => {
     const secretName = `DeployerPrivateKey-${tokenSymbol}`;
     const privateKey = await getSecret(secretName);
 

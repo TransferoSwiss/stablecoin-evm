@@ -22,7 +22,7 @@ task("addMinter", "Configure a new minter")
 
     let [signer] = await hre.ethers.getSigners();
     if (taskArgs.kvSigner) {
-      signer = await getSignerFromKv(tokenSymbol);
+      signer = await getSignerFromKv(hre, tokenSymbol);
     }
 
     const signerAddr = await signer.getAddress();

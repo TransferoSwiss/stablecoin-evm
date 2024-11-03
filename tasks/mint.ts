@@ -13,7 +13,7 @@ task("mint", "Mint new tokens")
 
     let [signer] = await hre.ethers.getSigners();
     if (taskArgs.kvSigner) {
-      signer = await getSignerFromKv(tokenSymbol);
+      signer = await getSignerFromKv(hre, tokenSymbol);
     }
     tokenProxy = tokenProxy.connect(signer);
 

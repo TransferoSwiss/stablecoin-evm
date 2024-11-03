@@ -29,6 +29,7 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
         constructorArguments,
         { initializer: 'initialize' }
     );
+    await deployedProxy.deployTransaction.wait(2);
 
     const tokenProxy = (await hre.ethers.getContractAt("TokenV2_1", deployedProxy.address)).connect(deployer);
 
