@@ -1,7 +1,8 @@
 import * as fs from 'fs';
-import { getSecret } from './keyVault';
-import { HardhatRuntimeEnvironment } from 'hardhat/types';
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers';
+// import { getSecret } from './keyVault';
+// import { HardhatRuntimeEnvironment } from 'hardhat/types';
+// import { Wallet } from "ethers";
+import readline from 'readline';
 
 interface StringDictionary {
     [key: string]: any;
@@ -9,7 +10,8 @@ interface StringDictionary {
 
 type RoleConfiguration = {
     minter: string;
-    admin: string
+    admin: string;
+    isSafe: boolean;
 }
 
 type TokenConfig = {
@@ -40,12 +42,39 @@ export const getRoleConfigurationByNetwork = (network: string): RoleConfiguratio
     return networkConfig;
 }
 
-export const getSignerFromKv = async (hre: HardhatRuntimeEnvironment ,tokenSymbol: string): Promise<SignerWithAddress> => {
-    const secretName = `DeployerPrivateKey-${tokenSymbol}`;
-    const privateKey = await getSecret(secretName);
+// export const getSignerFromKv = async (hre: HardhatRuntimeEnvironment, tokenSymbol: string): Promise<Wallet> => {
+//     const secretName = `DeployerPrivateKey-${tokenSymbol}`;
+//     const privateKey = await getSecret(secretName);
 
-    // @ts-ignore
-    return new hre.ethers.Wallet(privateKey, hre.ethers.provider);
+//     return new Wallet(privateKey);
+// }
+
+
+/**
+ * Prompts the user with a yes/no question and returns a boolean indicating the user's response.
+ *
+ * @param questionMessage - The question to present to the user.
+ * @returns A promise that resolves to `true` if the user answers 'y' (case insensitive), and `false` otherwise.
+ */
+export async function confirmOperation(questionMessage: string): Promise<boolean> {
+    const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout
+    });
+
+    const question = (text: string): Promise<string> => {
+        return new Promise<string>((resolve) => {
+            rl.question(text, (answer: string) => {
+                resolve(answer);
+            });
+        });
+    };
+
+    const answer = await question(questionMessage);
+
+    rl.close();
+
+    return answer.toLowerCase() === 'y';
 }
 
 export const tokens: Record<string, TokenConfig> = {
@@ -76,5 +105,5 @@ export const tokens: Record<string, TokenConfig> = {
 };
 
 module.exports = {
-    readJsonFile, getRoleConfigurationByNetwork, getSignerFromKv, tokens
+    readJsonFile, getRoleConfigurationByNetwork, confirmOperation, tokens
 }

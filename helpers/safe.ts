@@ -1,0 +1,148 @@
+import { HardhatRuntimeEnvironment } from "hardhat/types";
+import { Wallet } from "ethers";
+import SafeApiKit from '@safe-global/api-kit'
+import Safe from '@safe-global/protocol-kit'
+import {
+    MetaTransactionData,
+    OperationType
+} from '@safe-global/safe-core-sdk-types'
+
+/**
+ * Proposes a transaction to a Safe wallet.
+ *
+ * @param hre - The Hardhat runtime environment.
+ * @param safeAddress - The address of the Safe wallet.
+ * @param toAddress - The address of the contract to interact with.
+ * @param callData - The encoded function call data.
+ * @param signerWallet - The wallet of the signer proposing the transaction.
+ * @param waitForConfirmation - If true, waits for the transaction to be confirmed and logs updates.
+ * @returns An object containing the Safe transaction hash and the transaction hash if waitForConfirmation is true.
+ */
+export const proposeTransaction = async (
+    hre: HardhatRuntimeEnvironment,
+    safeAddress: string,
+    toAddress: string,
+    callData: string,
+    signerWallet: Wallet,
+    waitForConfirmation: boolean = false
+): Promise<{ safeTxHash: string; txHash: string | undefined }> => {
+    const network = await hre.ethers.provider.getNetwork();
+    const chainId = network.chainId;
+
+    const apiKit = new SafeApiKit({
+        chainId: BigInt(chainId)
+    });
+
+    const protocolKitOwner1 = await Safe.init({
+        provider: hre.network.provider,
+        signer: signerWallet.privateKey,
+        safeAddress: safeAddress
+    });
+
+    const safeTransactionData: MetaTransactionData = {
+        to: toAddress,
+        value: "0",
+        data: callData,
+        operation: OperationType.Call
+    };
+
+    const safeTransaction = await protocolKitOwner1.createTransaction({
+        transactions: [safeTransactionData]
+    });
+
+    const safeTxHash = await protocolKitOwner1.getTransactionHash(safeTransaction);
+    const signature = await protocolKitOwner1.signHash(safeTxHash);
+
+    const senderAddress = await signerWallet.getAddress();
+
+    // Propose transaction to the service
+    await apiKit.proposeTransaction({
+        safeAddress: safeAddress,
+        safeTransactionData: safeTransaction.data,
+        safeTxHash,
+        senderAddress: senderAddress,
+        senderSignature: signature.data
+    });
+
+    console.log(`Transaction proposed. SafeTxHash: ${safeTxHash}`);
+
+    const txHash = waitForConfirmation ? await waitForSafeTxConfirmation(hre, safeTxHash) : undefined;
+    return { safeTxHash, txHash };
+};
+
+/**
+ * Waits for the Safe transaction to be confirmed and logs updates.
+ *
+ * @param hre - The Hardhat runtime environment.
+ * @param safeTxHash - The Safe transaction hash.
+ * @returns The transaction hash if the transaction is confirmed.
+ */
+export const waitForSafeTxConfirmation = async (
+    hre: HardhatRuntimeEnvironment,
+    safeTxHash: string
+): Promise<string> => {
+    const apiKit = new SafeApiKit({
+        chainId: BigInt((await hre.ethers.provider.getNetwork()).chainId)
+    });
+
+    let isConfirmed = false;
+    let transactionHash: string | undefined;
+    let previousConfirmationCount = 0;
+    let previousLog = false;
+    let previousLog2 = false;
+    let previousLog3 = false;
+
+    while (!isConfirmed) {
+        const transactionDetails = await apiKit.getTransaction(safeTxHash);
+        const confirmations = transactionDetails.confirmations;
+
+        if (confirmations) {
+            const currentConfirmationCount = confirmations.length;
+            if (currentConfirmationCount !== previousConfirmationCount) {
+                console.log(`Current confirmations: ${currentConfirmationCount}/${transactionDetails.confirmationsRequired}`);
+                confirmations.forEach((confirmation, index) => {
+                    console.log(`Signer ${index + 1}: ${confirmation.owner}`);
+                });
+                previousConfirmationCount = currentConfirmationCount;
+                previousLog2 = false;
+                previousLog3 = false;
+                console.log();
+            }
+        } else {
+            if (previousConfirmationCount !== 0) {
+                console.log(`No confirmations yet.`);
+                previousConfirmationCount = 0;
+            }
+        }
+        if (transactionDetails.isExecuted) {
+            transactionHash = transactionDetails.transactionHash;
+            console.log(`Transaction executed. Hash: ${transactionHash}`);
+            isConfirmed = true;
+        } else if (transactionDetails.isSuccessful === false) {
+            console.log(`Transaction was rejected.`);
+            isConfirmed = true;
+        } else {
+            if (transactionDetails.confirmationsRequired === previousConfirmationCount) {
+                if (!previousLog3) {
+                    console.log(`Transaction has received all required confirmations and is awaiting execution.`);
+                    console.log();
+                    previousLog3 = true;
+                }
+            } else if (previousConfirmationCount === 0 && !previousLog) {
+                console.log(`Waiting for ${transactionDetails.confirmationsRequired} confirmation(s)...`);
+                console.log();
+                previousLog = true;
+            } else if (previousConfirmationCount !== 0 && !previousLog2) {
+                console.log(`Waiting for ${transactionDetails.confirmationsRequired - previousConfirmationCount} more confirmation(s)...`);
+                console.log();
+                previousLog2 = true;
+            }
+            await new Promise(resolve => setTimeout(resolve, 3000)); // Wait for 3 seconds before checking again
+        }
+    }
+    return transactionHash!;
+}
+
+module.exports = {
+    proposeTransaction, waitForSafeTxConfirmation
+}

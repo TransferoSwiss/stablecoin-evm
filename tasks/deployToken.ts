@@ -2,7 +2,7 @@ import { task } from "hardhat/config";
 import { verify } from '../helpers/verifier';
 import { deploy } from '../helpers/deployer';
 import '@openzeppelin/hardhat-upgrades';
-import { getRoleConfigurationByNetwork, getSignerFromKv, tokens } from "../helpers/utils";
+import { confirmOperation, getRoleConfigurationByNetwork, tokens } from "../helpers/utils";
 
 
 task("deployToken", "Deploy token with proxy")
@@ -12,7 +12,6 @@ task("deployToken", "Deploy token with proxy")
   .addOptionalParam("minterAllowedAmount", "Initial mint allowance amount", "1000000")
   .addFlag("verify", "Verify contracts on explorers")
   .addFlag("defaultManagers", "Use default managers stored on the configuration file to set admin and minter")
-  .addFlag("kvSigner", "Use a kv secret as the deployer private key")
   .setAction(async (taskArgs, hre) => {
     
     const tokenConfig = tokens[taskArgs.token];
@@ -30,11 +29,7 @@ task("deployToken", "Deploy token with proxy")
       rolesConfig = getRoleConfigurationByNetwork(hre.network.name);
     }
     
-    let [deployer] = await hre.ethers.getSigners();
-    if (taskArgs.kvSigner) {
-      deployer = await getSignerFromKv(hre, tokenConfig.symbol);
-    }
-
+    const [deployer] = await hre.ethers.getSigners();
     const deployerAddr = await deployer.getAddress();
     
     const minter = rolesConfig?.minter ?? taskArgs.minter ?? deployerAddr;
@@ -54,9 +49,16 @@ task("deployToken", "Deploy token with proxy")
     console.log(`Using minter address as ${minter}`);
     console.log(`Using admin address as ${admin}`);
 
+    const proceed = await confirmOperation('Do you want to proceed with the deployment? (y/n): ');
+
+    if (!proceed) {
+      console.warn('Deployment aborted by the user.');
+      return;
+    }
+
     console.log('Deploying contracts...');
     const addresses = await deploy(hre, tokenConfig.name, tokenConfig.symbol, tokenConfig.currency, tokenConfig.decimals,
-      minter, admin, taskArgs.minterAllowedAmount, deployer);
+      minter, admin, taskArgs.minterAllowedAmount, deployerAddr);
     console.log(addresses);
 
     if (taskArgs.verify) {

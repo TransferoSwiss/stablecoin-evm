@@ -7,3 +7,5 @@ import './addMinter';
 import './removeMinter';
 import './verifyProxy';
 import './getSignerAddress';
+import './proposeSafe';
+import './upgradeProxy';

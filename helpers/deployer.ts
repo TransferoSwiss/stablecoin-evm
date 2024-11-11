@@ -4,9 +4,7 @@ import { getProxyAdminContract } from "./contractsHelper";
 import { Signer } from "ethers";
 
 export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbol: string, currency: string, 
-    decimals: number, minter: string, admin: string, initialMintAmount: string, deployer: Signer) => {
-
-    const deployerAddr = await deployer.getAddress();
+    decimals: number, minter: string, admin: string, initialMintAmount: string, deployerAddr: string) => {
 
     // Initialize the contract with master minter being the deployer because we need to be 
     // able to call configureMinter before updating the master minter to the designated address
@@ -22,7 +20,6 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
     
     // Deploying our smart contracts
     let TokenFactory = await hre.ethers.getContractFactory("TokenV2_1");
-    TokenFactory = TokenFactory.connect(deployer);
 
     const deployedProxy = await hre.upgrades.deployProxy(
         TokenFactory,
@@ -31,7 +28,7 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
     );
     await deployedProxy.deployTransaction.wait(2);
 
-    const tokenProxy = (await hre.ethers.getContractAt("TokenV2_1", deployedProxy.address)).connect(deployer);
+    const tokenProxy = await hre.ethers.getContractAt("TokenV2_1", deployedProxy.address);
 
     const proxyAddress = tokenProxy.address;
 
@@ -72,7 +69,7 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
 
     // Transfer ProxyAdmin Ownership
     const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxyAddress);
-    const proxyAdmin = (await getProxyAdminContract(hre, proxyAdminAddress)).connect(deployer);
+    const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
     
     const initialProxyAdminOwner = await proxyAdmin.owner();
     
@@ -112,12 +109,10 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
     }
 }
 
-export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: string, signer: Signer,
+export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: string, signerAddr: string,
     minter?: string, admin?: string, initialMintAmount?: string) => {
 
-    const signerAddr = await signer.getAddress();
-
-    const tokenProxy = (await hre.ethers.getContractAt("TokenV2_1", proxyAddress)).connect(signer);
+    const tokenProxy = await hre.ethers.getContractAt("TokenV2_1", proxyAddress);
 
     const initialOwnerAddress = await tokenProxy.owner();
     if (signerAddr != initialOwnerAddress) {
@@ -182,7 +177,7 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
     
     const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxyAddress);
     
-    const proxyAdmin = (await getProxyAdminContract(hre, proxyAdminAddress)).connect(signer);
+    const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
     
     // Transfer ProxyAdmin Ownership
     if (admin) {
