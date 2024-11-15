@@ -1,34 +1,13 @@
 import { task } from "hardhat/config";
-import { getProxyAdminContract } from "../helpers/contractsHelper";
-import { proposeTransaction } from "../helpers/safe";
-import { ContractFactory, Wallet } from "ethers";
+import { int } from "hardhat/internal/core/params/argumentTypes";
+import { upgradeProxy } from "../helpers/taskUtils";
 
 task("upgradeProxy", "Upgrade a Proxy contract")
   .addParam("proxy", "The address of the proxy contract")
   .addParam("upgradeTo", "Name of the contract to upgrade proxy")
   .addFlag("waitForConfirmations", "Wait for Safe confirmations")
+  .addOptionalParam("confirmations", "The number of block confirmations to wait for", 5, int)
   .setAction(async (taskArgs, hre) => {
-    const { proxy, upgradeTo, waitForConfirmations } = taskArgs;
-
-    const [signer] = await hre.ethers.getSigners();
-
-    const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxy);
-
-    const DefaultContractFactory = await hre.ethers.getContractFactory(upgradeTo) as ContractFactory;
-    const newImplementation = await DefaultContractFactory.deploy();
-
-    const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
-
-    const proxyOwner = await proxyAdmin.owner();
-
-    const upgradeData = proxyAdmin.interface.encodeFunctionData("upgrade", [proxy, newImplementation.address]);
-
-    const signerWallet = signer as unknown as Wallet;
-    const hashes = await proposeTransaction(hre, proxyOwner, proxyAdminAddress, upgradeData, signerWallet, waitForConfirmations);
-    
-    if (hashes.txHash && waitForConfirmations) {
-      await hre.ethers.provider.waitForTransaction(hashes.txHash, 5);
-      console.log("Confirmed");
-    }
-
+    const { proxy, upgradeTo, waitForConfirmations, confirmations } = taskArgs;
+    await upgradeProxy(hre, proxy, upgradeTo, waitForConfirmations, confirmations);
   });

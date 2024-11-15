@@ -1,8 +1,8 @@
 import { task } from "hardhat/config";
-import { verify } from '../helpers/verifier';
 import { deploy } from '../helpers/deployer';
 import '@openzeppelin/hardhat-upgrades';
-import { confirmOperation, getRoleConfigurationByNetwork, tokens } from "../helpers/utils";
+import { confirmOperation, getRoleConfigurationByNetwork, RoleConfiguration, tokens } from "../helpers/utils";
+import { verifyContract } from "../helpers/verifier";
 
 
 task("deployToken", "Deploy token with proxy")
@@ -13,41 +13,45 @@ task("deployToken", "Deploy token with proxy")
   .addFlag("verify", "Verify contracts on explorers")
   .addFlag("defaultManagers", "Use default managers stored on the configuration file to set admin and minter")
   .setAction(async (taskArgs, hre) => {
-    
-    const tokenConfig = tokens[taskArgs.token];
+    const { token, minter, admin, minterAllowedAmount, verify, defaultManagers } = taskArgs;
+
+    const tokenConfig = tokens[token];
     if (!tokenConfig) {
       console.error("Invalid token parameter");
       return;
     }
     
+    const [deployer] = await hre.ethers.getSigners();
+    const deployerAddr = await deployer.getAddress();
+    
     let rolesConfig = null;
-    if (taskArgs.defaultManagers) {
-      if (taskArgs.minter || taskArgs.admin) {
+    if (defaultManagers) {
+      if (minter || admin) {
         console.error("Error: When using --default-managers, minter and admin are not needed");
         return;
       }
       rolesConfig = getRoleConfigurationByNetwork(hre.network.name);
+    } else {
+      rolesConfig = { 
+        minter: minter ?? deployerAddr, 
+        admin: admin ?? deployerAddr 
+      } as RoleConfiguration;
     }
     
-    const [deployer] = await hre.ethers.getSigners();
-    const deployerAddr = await deployer.getAddress();
-    
-    const minter = rolesConfig?.minter ?? taskArgs.minter ?? deployerAddr;
-    const admin = rolesConfig?.admin ?? taskArgs.admin ?? deployerAddr;
-
     // Verify if the provided address is a valid Ethereum address
-    if (!hre.ethers.utils.isAddress(minter)) {
+    if (!hre.ethers.utils.isAddress(rolesConfig.minter)) {
       console.error("Error: Minter is an invalid Ethereum address");
       return;
     }
-    if (!hre.ethers.utils.isAddress(admin)) {
+    if (!hre.ethers.utils.isAddress(rolesConfig.admin)) {
       console.error("Error: Admin is an invalid Ethereum address");
       return;
     }
-
+    
+    console.log(`Deploying token ${tokenConfig.symbol}`);
     console.log(`Using deployer address as ${deployerAddr}`);
-    console.log(`Using minter address as ${minter}`);
-    console.log(`Using admin address as ${admin}`);
+    console.log(`Using ${rolesConfig.isSafe ? "Safe " : ""}minter address as ${rolesConfig.minter}`);
+    console.log(`Using ${rolesConfig.isSafe ? "Safe " : ""}admin address as ${rolesConfig.admin}`);
 
     const proceed = await confirmOperation('Do you want to proceed with the deployment? (y/n): ');
 
@@ -58,11 +62,11 @@ task("deployToken", "Deploy token with proxy")
 
     console.log('Deploying contracts...');
     const addresses = await deploy(hre, tokenConfig.name, tokenConfig.symbol, tokenConfig.currency, tokenConfig.decimals,
-      minter, admin, taskArgs.minterAllowedAmount, deployerAddr);
+      rolesConfig, minterAllowedAmount, deployerAddr);
     console.log(addresses);
 
-    if (taskArgs.verify) {
+    if (verify) {
       console.log("Verifying contracts...");
-      await verify(hre, addresses.proxy.address, []);
+      await verifyContract(hre, addresses.proxy.address, []);
     }
   });

@@ -8,10 +8,10 @@ interface StringDictionary {
     [key: string]: any;
 }
 
-type RoleConfiguration = {
-    minter: string;
-    admin: string;
-    isSafe: boolean;
+export class RoleConfiguration {
+    minter: string = '';
+    admin: string = '';
+    isSafe: boolean = false;
 }
 
 type TokenConfig = {
@@ -35,7 +35,7 @@ export const readJsonFile = (filePath: string): StringDictionary => {
 export const getRoleConfigurationByNetwork = (network: string): RoleConfiguration => {
     const path = "./.private/stablecoinsRolesConfiguration.json";
     const jsonFile = readJsonFile(path);
-    const networkConfig = jsonFile[network];
+    const networkConfig: RoleConfiguration = jsonFile[network];
     if (!networkConfig) {
         throw Error(`Roles configuration for network ${network} does not exist`);
     }

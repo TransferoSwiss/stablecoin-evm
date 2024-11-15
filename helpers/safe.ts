@@ -16,6 +16,7 @@ import {
  * @param callData - The encoded function call data.
  * @param signerWallet - The wallet of the signer proposing the transaction.
  * @param waitForConfirmation - If true, waits for the transaction to be confirmed and logs updates.
+ * @param confirmations - The number of confirmations to wait for if waitForConfirmation is true.
  * @returns An object containing the Safe transaction hash and the transaction hash if waitForConfirmation is true.
  */
 export const proposeTransaction = async (
@@ -24,7 +25,8 @@ export const proposeTransaction = async (
     toAddress: string,
     callData: string,
     signerWallet: Wallet,
-    waitForConfirmation: boolean = false
+    waitForConfirmation: boolean = false,
+    confirmations: number = 1
 ): Promise<{ safeTxHash: string; txHash: string | undefined }> => {
     const network = await hre.ethers.provider.getNetwork();
     const chainId = network.chainId;
@@ -66,7 +68,7 @@ export const proposeTransaction = async (
 
     console.log(`Transaction proposed. SafeTxHash: ${safeTxHash}`);
 
-    const txHash = waitForConfirmation ? await waitForSafeTxConfirmation(hre, safeTxHash) : undefined;
+    const txHash = waitForConfirmation ? await waitForSafeTxConfirmation(hre, safeTxHash, confirmations) : undefined;
     return { safeTxHash, txHash };
 };
 
@@ -75,11 +77,13 @@ export const proposeTransaction = async (
  *
  * @param hre - The Hardhat runtime environment.
  * @param safeTxHash - The Safe transaction hash.
+ * @param confirmations - The number of confirmations to wait for if waitForConfirmation is true.
  * @returns The transaction hash if the transaction is confirmed.
  */
 export const waitForSafeTxConfirmation = async (
     hre: HardhatRuntimeEnvironment,
-    safeTxHash: string
+    safeTxHash: string,
+    confirmations: number = 1
 ): Promise<string> => {
     const apiKit = new SafeApiKit({
         chainId: BigInt((await hre.ethers.provider.getNetwork()).chainId)
@@ -137,8 +141,13 @@ export const waitForSafeTxConfirmation = async (
                 console.log();
                 previousLog2 = true;
             }
-            await new Promise(resolve => setTimeout(resolve, 3000)); // Wait for 3 seconds before checking again
+            // Wait for 3 seconds before checking again
+            await new Promise(resolve => setTimeout(resolve, 3000));
         }
+    }
+    if (transactionHash) {
+        console.log(`Waiting for ${confirmations} block confirmation(s) on the network...`);
+        await hre.ethers.provider.waitForTransaction(transactionHash, confirmations);
     }
     return transactionHash!;
 }

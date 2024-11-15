@@ -1,10 +1,14 @@
 import { HardhatRuntimeEnvironment } from "hardhat/types";
 import '@openzeppelin/hardhat-upgrades';
 import { getProxyAdminContract } from "./contractsHelper";
-import { Signer } from "ethers";
+import { RoleConfiguration } from "./utils";
+import { Wallet } from "ethers";
+import { proposeTransaction } from "./safe";
 
-export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbol: string, currency: string, 
-    decimals: number, minter: string, admin: string, initialMintAmount: string, deployerAddr: string) => {
+export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbol: string, currency: string,
+    decimals: number, rolesConfig: RoleConfiguration, initialMintAmount: string, deployerAddr: string) => {
+
+    const { minter, admin } = rolesConfig;
 
     // Initialize the contract with master minter being the deployer because we need to be 
     // able to call configureMinter before updating the master minter to the designated address
@@ -17,7 +21,7 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
     const owner = deployerAddr;
 
     const constructorArguments = [name, symbol, currency, decimals, masterMinter, pauser, blacklister, owner];
-    
+
     // Deploying our smart contracts
     let TokenFactory = await hre.ethers.getContractFactory("TokenV2_1");
 
@@ -32,12 +36,12 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
 
     const proxyAddress = tokenProxy.address;
 
-    if (minter != masterMinter){
+    if (minter != masterMinter) {
         console.log(`Configuring minter to ${minter}`);
         const initialMintAmountParsed = hre.ethers.utils.parseUnits(initialMintAmount, decimals);
         const configureMinterTx = await tokenProxy.addMinter(minter, initialMintAmountParsed);
         await configureMinterTx.wait();
-        
+
         console.log(`Updating master minter to ${minter}`);
         const masterMinterTx = await tokenProxy.updateMasterMinter(minter);
         await masterMinterTx.wait();
@@ -51,7 +55,7 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
         try {
             implementationAddress = await hre.upgrades.erc1967.getImplementationAddress(proxyAddress);
             break;
-        } catch(error) {
+        } catch (error) {
             console.warn(`Warning: Unable to get implementation address, trying again...`);
             await new Promise(f => setTimeout(f, 5000));
         }
@@ -70,9 +74,9 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
     // Transfer ProxyAdmin Ownership
     const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxyAddress);
     const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
-    
+
     const initialProxyAdminOwner = await proxyAdmin.owner();
-    
+
     if (initialProxyAdminOwner == admin) {
         console.log("ProxyAdmin owner is already correct");
     }
@@ -110,7 +114,8 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
 }
 
 export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: string, signerAddr: string,
-    minter?: string, admin?: string, initialMintAmount?: string) => {
+    rolesConfig: RoleConfiguration, initialMintAmount?: string) => {
+    const { minter, admin, isSafe } = rolesConfig;
 
     const tokenProxy = await hre.ethers.getContractAt("TokenV2_1", proxyAddress);
 
@@ -140,19 +145,19 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
             const blacklisterTx = await tokenProxy.updateBlacklister(minter);
             await blacklisterTx.wait();
         }
-        
+
         const initialMasterMinterAddress = await tokenProxy.masterMinter();
         if (initialMasterMinterAddress != signerAddr) {
             console.log("Signer is not the current master minter and is not able to change it");
         }
-        else if (minter != initialMasterMinterAddress && initialMintAmount){
+        else if (minter != initialMasterMinterAddress && initialMintAmount) {
             const decimals = await tokenProxy.decimals();
             const initialMintAmountParsed = hre.ethers.utils.parseUnits(initialMintAmount, decimals);
 
             console.log(`Configuring minter to ${minter} with mint allowance to ${initialMintAmount}`);
             const configureMinterTx = await tokenProxy.addMinter(minter, initialMintAmountParsed);
             await configureMinterTx.wait();
-            
+
             console.log(`Updating master minter to ${minter}`);
             const masterMinterTx = await tokenProxy.updateMasterMinter(minter);
             await masterMinterTx.wait();
@@ -162,7 +167,7 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
         }
     }
 
-    
+
     // Transfer Proxy Ownership
     if (admin) {
         if (initialOwnerAddress == admin) {
@@ -174,11 +179,11 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
             await transferOwnershipTx.wait();
         }
     }
-    
+
     const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxyAddress);
-    
+
     const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
-    
+
     // Transfer ProxyAdmin Ownership
     if (admin) {
         const initialProxyAdminOwner = await proxyAdmin.owner();
@@ -195,7 +200,7 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
             await transferAdminOwnershipTx.wait();
         }
     }
-    
+
     const implementationAddress = await hre.upgrades.erc1967.getImplementationAddress(proxyAddress);
 
     const proxyMasterMinterAddress = await tokenProxy.masterMinter();
@@ -222,6 +227,128 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
     }
 }
 
+export const updateWithSafe = async (hre: HardhatRuntimeEnvironment, proxyAddress: string, signerWallet: Wallet,
+    rolesConfig: RoleConfiguration, initialMintAmount?: string, confirmations: number = 5) => {
+    const { minter, admin } = rolesConfig;
+
+    const signerAddr = await signerWallet.getAddress();
+
+    const tokenProxy = await hre.ethers.getContractAt("TokenV2_1", proxyAddress);
+
+    const proxyOwnerAddress = await tokenProxy.owner();
+    if (admin != proxyOwnerAddress) {
+        throw Error("Admin is not the current owner and is not able to change proxy roles");
+    }
+    if (!minter) {
+        throw Error("Minter is required");
+    }
+
+    // Configure minter, pauser and blacklister
+    const initialPauser = await tokenProxy.pauser();
+    if (initialPauser == minter) {
+        console.log("Pauser is already correct");
+    }
+    else {
+        console.log(`Updating pauser to ${minter}`);
+        const updatePauserData = tokenProxy.interface.encodeFunctionData("updatePauser", [minter]);
+        await proposeTransaction(hre, admin, proxyAddress, updatePauserData, signerWallet, true, confirmations);
+    }
+
+    const initialBlacklister = await tokenProxy.blacklister();
+    if (initialBlacklister == minter) {
+        console.log("Blacklister is already correct");
+    }
+    else {
+        console.log(`Updating blacklister to ${minter}`);
+        const updateBlacklisterData = tokenProxy.interface.encodeFunctionData("updateBlacklister", [minter]);
+        await proposeTransaction(hre, admin, proxyAddress, updateBlacklisterData, signerWallet, true, confirmations);
+    }
+
+    const masterMinterAddress = await tokenProxy.masterMinter();
+    
+    if (minter != masterMinterAddress) {
+        const isMinter = await tokenProxy.isMinter(minter);
+
+        // If signer is the master minter, we can add the minter first and then transfer the master minter role
+        if (signerAddr == masterMinterAddress) {
+            if (!isMinter && initialMintAmount) {
+                const decimals = await tokenProxy.decimals();
+                const initialMintAmountParsed = hre.ethers.utils.parseUnits(initialMintAmount, decimals);
+
+                console.log(`Configuring minter to ${minter} with mint allowance to ${initialMintAmount}`);
+                const configureMinterTx = await tokenProxy.addMinter(minter, initialMintAmountParsed);
+                await configureMinterTx.wait();
+            }
+
+            console.log(`Updating master minter to ${minter}`);
+            const masterMinterTx = await tokenProxy.updateMasterMinter(minter);
+            await masterMinterTx.wait();
+        } else {
+            // Owner signs - Safe
+            console.log(`Updating master minter to ${minter}`);
+            const updateMasterMinterData = tokenProxy.interface.encodeFunctionData("updateMasterMinter", [minter]);
+            await proposeTransaction(hre, admin, proxyAddress, updateMasterMinterData, signerWallet, true, confirmations);
+
+            if (!isMinter && initialMintAmount) {
+                const decimals = await tokenProxy.decimals();
+                const initialMintAmountParsed = hre.ethers.utils.parseUnits(initialMintAmount, decimals);
+                
+                console.log(`Configuring minter to ${minter} with mint allowance to ${initialMintAmount}`);
+                const addMinterData = tokenProxy.interface.encodeFunctionData("addMinter", [minter, initialMintAmountParsed]);
+                await proposeTransaction(hre, minter, proxyAddress, addMinterData, signerWallet, true, confirmations);
+            }
+        }
+    }
+    else {
+        console.log("Master minter is already correct");
+    }
+
+    const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxyAddress);
+
+    const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
+
+    // Transfer ProxyAdmin Ownership
+    if (admin) {
+        const initialProxyAdminOwner = await proxyAdmin.owner();
+
+        if (initialProxyAdminOwner == admin) {
+            console.log("ProxyAdmin owner is already correct");
+        }
+        else if (initialProxyAdminOwner != signerAddr) {
+            console.log("Signer is not the owner of ProxyAdmin and is not able to change ownership");
+        }
+        else {
+            console.log(`Transferring ProxyAdmin ownership to ${admin}`);
+            const transferAdminOwnershipTx = await proxyAdmin.transferOwnership(admin);
+            await transferAdminOwnershipTx.wait();
+        }
+    }
+
+    const implementationAddress = await hre.upgrades.erc1967.getImplementationAddress(proxyAddress);
+
+    const proxyMasterMinterAddress = await tokenProxy.masterMinter();
+    const proxyPauserAddress = await tokenProxy.pauser();
+    const proxyBlacklisterAddress = await tokenProxy.blacklister();
+    const proxyAdminOwnerAddress = await proxyAdmin.owner();
+
+    return {
+        proxy: {
+            address: proxyAddress,
+            owner: proxyOwnerAddress,
+            masterMinter: proxyMasterMinterAddress,
+            pauser: proxyPauserAddress,
+            blacklister: proxyBlacklisterAddress
+        },
+        implementation: {
+            address: implementationAddress
+        },
+        proxyAdmin: {
+            address: proxyAdminAddress,
+            owner: proxyAdminOwnerAddress
+        }
+    }
+}
+
 module.exports = {
-    deploy, update,
+    deploy, update, updateWithSafe
 }
