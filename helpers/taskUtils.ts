@@ -9,6 +9,7 @@ export const upgradeProxy = async (
     hre: HardhatRuntimeEnvironment,
     proxy: string,
     upgradeTo: string,
+    implementation: string | undefined = undefined,
     waitForConfirmations: boolean = false,
     confirmations: number = 1
 ): Promise<void> => {
@@ -17,11 +18,16 @@ export const upgradeProxy = async (
     const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxy);
 
     console.log(`Upgrading proxy at address ${proxy} to ${upgradeTo}`);
-    const DefaultContractFactory = await hre.ethers.getContractFactory(upgradeTo) as ContractFactory;
-    const newImplementation = await DefaultContractFactory.deploy();
-    const newImplementationAddress = newImplementation.address;
-
-    console.log(`New implementation deployed at address ${newImplementationAddress}`);
+    let newImplementationAddress = implementation;
+    if (!newImplementationAddress) {
+      const DefaultContractFactory = await hre.ethers.getContractFactory(upgradeTo) as ContractFactory;
+      const newImplementation = await DefaultContractFactory.deploy();
+      newImplementationAddress = newImplementation.address;
+  
+      console.log(`New implementation deployed at address ${newImplementationAddress}`);
+    } else {
+      console.log(`Upgrading to existing implementation at address ${newImplementationAddress}`);
+    }
 
     const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
 

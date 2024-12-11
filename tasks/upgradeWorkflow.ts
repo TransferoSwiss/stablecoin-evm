@@ -6,6 +6,7 @@ import { verifyContract } from "../helpers/verifier";
 task("upgradeWorkflow", "Upgrade a Proxy contract and update roles")
   .addParam("proxy", "The address of the proxy contract")
   .addParam("upgradeTo", "Name of the contract to upgrade proxy")
+  .addOptionalParam("implementation", "Address of the implementation")
   .addOptionalParam("minter", "Minter of the token")
   .addOptionalParam("admin", "Admin of the token")
   .addOptionalParam("minterAllowedAmount", "Initial mint allowance amount", "1000000")
@@ -13,21 +14,34 @@ task("upgradeWorkflow", "Upgrade a Proxy contract and update roles")
   .addFlag("verify", "Verify contracts on explorers")
   .addOptionalParam("confirmations", "The number of block confirmations to wait for", 5, int)
   .setAction(async (taskArgs, hre) => {
-    const { proxy, upgradeTo, minter, admin, minterAllowedAmount, defaultManagers, verify, confirmations } = taskArgs;
+    const { proxy, upgradeTo, implementation, minter, admin, minterAllowedAmount, defaultManagers, verify, confirmations } = taskArgs;
     
     const newImplementationArtifacts = await hre.artifacts.readArtifact(upgradeTo);
     
-    const currentImplementation = hre.upgrades.erc1967.getImplementationAddress(proxy);
+    const currentImplementation = await hre.upgrades.erc1967.getImplementationAddress(proxy);
     const currentImplementationCode = await hre.ethers.provider.getCode(currentImplementation);
 
-    if (currentImplementationCode !== newImplementationArtifacts.deployedBytecode) {
-      await upgradeProxy(hre, proxy, upgradeTo, true, confirmations);
-      if (verify) {
-        console.log("Verifying contracts...");
-        await verifyContract(hre, proxy, []);
+    if (implementation) {
+      const implementationCode = await hre.ethers.provider.getCode(implementation);
+      if (implementationCode !== newImplementationArtifacts.deployedBytecode) {
+        console.error("The provided implementation address does not match the expected implementation.");
+        return;
+      }
+    }
+
+    if (currentImplementationCode !== newImplementationArtifacts.deployedBytecode || implementation) {
+      if (!implementation || implementation !== currentImplementation) {
+        await upgradeProxy(hre, proxy, upgradeTo, implementation, true, confirmations);
+        if (verify) {
+          console.log("Verifying contracts...");
+          await verifyContract(hre, proxy, []);
+        }
+      } else {
+        console.log("The proxy already has this implementation address.");
       }
     } else {
-      console.log("The proxy is already upgraded to the specified implementation.");
+      console.log("The proxy is already upgraded to the specified implementation version.");
     }
+
     await updateProxyInformation(hre, proxy, minter, admin, minterAllowedAmount, defaultManagers, confirmations);
   });
