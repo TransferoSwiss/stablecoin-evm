@@ -150,23 +150,19 @@ const config: HardhatUserConfig = {
     },
     mainnet: {
       url: getRpcUrl("mainnet"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     sepolia: {
       url: getRpcUrl("sepolia"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     bscTestnet: {
       url: getRpcUrl("bscTestnet"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     bsc: {
       url: getRpcUrl("bsc"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     polygon: {
       url: getRpcUrl("polygon"),
@@ -184,78 +180,63 @@ const config: HardhatUserConfig = {
     },
     moonbeam: {
       url: getRpcUrl("moonbeam"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     moonbaseAlpha: {
       url: getRpcUrl("moonbaseAlpha"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     arbitrumOne: {
       url: getRpcUrl("arbitrumOne"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     arbitrumSepolia: {
       url: getRpcUrl("arbitrumSepolia"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     avalanche: {
       url: getRpcUrl("avalanche"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     avalancheFujiTestnet: {
       url: getRpcUrl("avalancheFujiTestnet"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     mantle: {
       url: getRpcUrl("mantle"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     mantleTestnet: {
       url: getRpcUrl("mantleTestnet"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     gnosis: {
       url: getRpcUrl("gnosis"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     base: {
       url: getRpcUrl("base"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     baseSepolia: {
       url: getRpcUrl("baseSepolia"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     optimisticEthereum: {
       url: getRpcUrl("optimisticEthereum"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     celo: {
       url: getRpcUrl("celo"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     chiliz: {
       url: getRpcUrl("chiliz"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     },
     rsk: {
       url: getRpcUrl("rsk"),
-      accounts: [privateKey],
-      gas: 12450000
+      accounts: [privateKey]
     }
   },
   docgen: {
