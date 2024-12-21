@@ -104,7 +104,8 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
             blacklister: proxyBlacklisterAddress
         },
         implementation: {
-            address: implementationAddress
+            address: implementationAddress,
+            version: "2.1"
         },
         proxyAdmin: {
             address: proxyAdminAddress,

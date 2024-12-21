@@ -138,6 +138,14 @@ const config: HardhatUserConfig = {
           apiURL: "https://eth.blockscout.com/api",
           browserURL: "https://rootstock.blockscout.com/"
         }
+      },
+      {
+        network: "base",
+        chainId: 8453,
+        urls: {
+          apiURL: "https://api.basescan.org/api",
+          browserURL: "https://basescan.org/"
+        }
       }
     ]
   },
@@ -162,7 +170,8 @@ const config: HardhatUserConfig = {
     },
     bsc: {
       url: getRpcUrl("bsc"),
-      accounts: [privateKey]
+      accounts: [privateKey],
+      gas: 12450000
     },
     polygon: {
       url: getRpcUrl("polygon"),
