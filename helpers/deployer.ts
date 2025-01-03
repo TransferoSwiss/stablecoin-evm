@@ -1,6 +1,6 @@
 import { HardhatRuntimeEnvironment } from "hardhat/types";
 import '@openzeppelin/hardhat-upgrades';
-import { getProxyAdminContract } from "./contractsHelper";
+import { getImplementationVersion, getProxyAdminContract } from "./contractsHelper";
 import { RoleConfiguration } from "./utils";
 import { Wallet } from "ethers";
 import { proposeTransaction } from "./safe";
@@ -210,6 +210,8 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
     const proxyBlacklisterAddress = await tokenProxy.blacklister();
     const proxyAdminOwnerAddress = await proxyAdmin.owner();
 
+    const version = await getImplementationVersion(hre, implementationAddress);
+
     return {
         proxy: {
             address: proxyAddress,
@@ -219,7 +221,8 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
             blacklister: proxyBlacklisterAddress
         },
         implementation: {
-            address: implementationAddress
+            address: implementationAddress,
+            version: version
         },
         proxyAdmin: {
             address: proxyAdminAddress,
@@ -332,6 +335,8 @@ export const updateWithSafe = async (hre: HardhatRuntimeEnvironment, proxyAddres
     const proxyBlacklisterAddress = await tokenProxy.blacklister();
     const proxyAdminOwnerAddress = await proxyAdmin.owner();
 
+    const version = await getImplementationVersion(hre, implementationAddress);
+
     return {
         proxy: {
             address: proxyAddress,
@@ -341,7 +346,8 @@ export const updateWithSafe = async (hre: HardhatRuntimeEnvironment, proxyAddres
             blacklister: proxyBlacklisterAddress
         },
         implementation: {
-            address: implementationAddress
+            address: implementationAddress,
+            version: version
         },
         proxyAdmin: {
             address: proxyAdminAddress,
