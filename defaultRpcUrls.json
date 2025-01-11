@@ -20,5 +20,7 @@
     "optimisticEthereum": "https://optimism.blockpi.network/v1/rpc/public",
     "celo": "https://forno.celo.org",
     "chiliz": "https://chiliz.publicnode.com",
-    "rsk": "https://public-node.rsk.co"
+    "rsk": "https://public-node.rsk.co",
+    "xdc": "https://rpc.xdcrpc.com",
+    "linea": "https://rpc.linea.build"
 }

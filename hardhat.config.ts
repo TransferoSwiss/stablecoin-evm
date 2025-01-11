@@ -25,6 +25,8 @@ const gnosisscanAPIKey = process.env.GNOSISSCAN_API_KEY || "";
 const basescanAPIKey = process.env.BASESCAN_API_KEY || "";
 const optimismAPIKey = process.env.OPTIMISM_API_KEY || "";
 const celoscanAPIKey = process.env.CELOSCAN_API_KEY || "";
+const xdcscanAPIKey = process.env.XDCSCAN_API_KEY || "";
+const lineascanAPIKey = process.env.LINEASCAN_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -72,7 +74,9 @@ const config: HardhatUserConfig = {
       optimisticEthereum: optimismAPIKey,
       celo: celoscanAPIKey,
       chiliz: celoscanAPIKey,
-      rsk: celoscanAPIKey
+      rsk: celoscanAPIKey,
+      xdc: xdcscanAPIKey,
+      linea: lineascanAPIKey
     },
     customChains: [
       {
@@ -145,6 +149,22 @@ const config: HardhatUserConfig = {
         urls: {
           apiURL: "https://api.basescan.org/api",
           browserURL: "https://basescan.org/"
+        }
+      },
+      {
+        network: "xdc",
+        chainId: 50,
+        urls: {
+          apiURL: "https://api.xdcscan.com/api",
+          browserURL: "https://xdcscan.com/"
+        }
+      },
+      {
+        network: "linea",
+        chainId: 59144,
+        urls: {
+          apiURL: "https://api.lineascan.build/api",
+          browserURL: "https://lineascan.build/"
         }
       }
     ]
@@ -245,6 +265,14 @@ const config: HardhatUserConfig = {
     },
     rsk: {
       url: getRpcUrl("rsk"),
+      accounts: [privateKey]
+    },
+    xdc: {
+      url: getRpcUrl("xdc"),
+      accounts: [privateKey]
+    },
+    linea: {
+      url: getRpcUrl("linea"),
       accounts: [privateKey]
     }
   },
