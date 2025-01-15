@@ -29,11 +29,8 @@ export const proposeTransaction = async (
     confirmations: number = 1
 ): Promise<{ safeTxHash: string; txHash: string | undefined }> => {
     const network = await hre.ethers.provider.getNetwork();
-    const chainId = network.chainId;
 
-    const apiKit = new SafeApiKit({
-        chainId: BigInt(chainId)
-    });
+    const apiKit = getSafeApiKit(network.chainId);
 
     const protocolKitOwner1 = await Safe.init({
         provider: hre.network.provider,
@@ -85,9 +82,7 @@ export const waitForSafeTxConfirmation = async (
     safeTxHash: string,
     confirmations: number = 1
 ): Promise<string> => {
-    const apiKit = new SafeApiKit({
-        chainId: BigInt((await hre.ethers.provider.getNetwork()).chainId)
-    });
+    const apiKit = getSafeApiKit((await hre.ethers.provider.getNetwork()).chainId);
 
     let isConfirmed = false;
     let transactionHash: string | undefined;
@@ -150,6 +145,22 @@ export const waitForSafeTxConfirmation = async (
         await hre.ethers.provider.waitForTransaction(transactionHash, confirmations);
     }
     return transactionHash!;
+}
+
+function getSafeApiKit(chainId: number) {
+    let txServiceUrl: string | undefined;
+    switch (chainId) {
+        case 1284: // moonbeam
+            txServiceUrl = 'https://transaction.multisig.moonbeam.network/api';
+            break;
+        default:
+            txServiceUrl = undefined;
+            break;
+    }
+    return new SafeApiKit({
+        chainId: BigInt(chainId),
+        txServiceUrl: txServiceUrl
+    });
 }
 
 module.exports = {
