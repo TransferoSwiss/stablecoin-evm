@@ -54,6 +54,8 @@ export const upgradeProxy = async (
     console.log("Signer is the owner of the ProxyAdmin contract, upgrading directly");
     const upgradeTx = await proxyAdmin.upgrade(proxy, newImplementationAddress);
     await upgradeTx.wait();
+
+    console.log(`Proxy was successfully upgraded to ${upgradeTo}`);
   } else {
     const upgradeData = proxyAdmin.interface.encodeFunctionData("upgrade", [proxy, newImplementationAddress]);
 
@@ -61,9 +63,11 @@ export const upgradeProxy = async (
 
     console.log(`Proposing upgrade transaction to ${proxyAdminOwner}`);
     await proposeTransaction(hre, proxyAdminOwner, proxyAdminAddress, upgradeData, signerWallet, waitForConfirmations, confirmations);
-  }
 
-  console.log(`Proxy was successfully upgraded to ${upgradeTo}`);
+    if (waitForConfirmations) {
+      console.log(`Proxy was successfully upgraded to ${upgradeTo}`);
+    }
+  }
 }
 
 export const updateProxyInformation = async (

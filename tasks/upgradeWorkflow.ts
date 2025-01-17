@@ -34,7 +34,7 @@ task("upgradeWorkflow", "Upgrade a Proxy contract and update roles")
     if (currentImplementationCode !== newImplementationArtifacts.deployedBytecode || implementation) {
       if (!implementation || implementation !== currentImplementation) {
         await upgradeProxy(hre, proxy, upgradeTo, implementation, waitForConfirmations, confirmations);
-        if (verify) {
+        if (verify && waitForConfirmations) {
           console.log("Verifying contracts...");
           await verifyContract(hre, proxy, []);
         }
