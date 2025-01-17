@@ -11,10 +11,12 @@ task("upgradeWorkflow", "Upgrade a Proxy contract and update roles")
   .addOptionalParam("admin", "Admin of the token")
   .addOptionalParam("minterAllowedAmount", "Initial mint allowance amount", "1000000")
   .addFlag("defaultManagers", "Use default managers stored on the configuration file to set admin and minter")
+  .addFlag("isSafe", "Admin and minter are on Safe")
   .addFlag("verify", "Verify contracts on explorers")
+  .addFlag("waitForConfirmations", "Wait for Safe confirmations")
   .addOptionalParam("confirmations", "The number of block confirmations to wait for", 5, int)
   .setAction(async (taskArgs, hre) => {
-    const { proxy, upgradeTo, implementation, minter, admin, minterAllowedAmount, defaultManagers, verify, confirmations } = taskArgs;
+    const { proxy, upgradeTo, implementation, minter, admin, minterAllowedAmount, defaultManagers, isSafe, verify, waitForConfirmations, confirmations } = taskArgs;
     
     const newImplementationArtifacts = await hre.artifacts.readArtifact(upgradeTo);
     
@@ -31,7 +33,7 @@ task("upgradeWorkflow", "Upgrade a Proxy contract and update roles")
 
     if (currentImplementationCode !== newImplementationArtifacts.deployedBytecode || implementation) {
       if (!implementation || implementation !== currentImplementation) {
-        await upgradeProxy(hre, proxy, upgradeTo, implementation, true, confirmations);
+        await upgradeProxy(hre, proxy, upgradeTo, implementation, waitForConfirmations, confirmations);
         if (verify) {
           console.log("Verifying contracts...");
           await verifyContract(hre, proxy, []);
@@ -43,5 +45,5 @@ task("upgradeWorkflow", "Upgrade a Proxy contract and update roles")
       console.log("The proxy is already upgraded to the specified implementation version.");
     }
 
-    await updateProxyInformation(hre, proxy, minter, admin, minterAllowedAmount, defaultManagers, confirmations);
+    await updateProxyInformation(hre, proxy, minter, admin, minterAllowedAmount, defaultManagers, isSafe, waitForConfirmations, confirmations);
   });

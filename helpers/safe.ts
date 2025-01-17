@@ -31,13 +31,13 @@ export const proposeTransaction = async (
     const network = await hre.ethers.provider.getNetwork();
 
     const apiKit = getSafeApiKit(network.chainId);
-
+    
     const protocolKitOwner1 = await Safe.init({
         provider: hre.network.provider,
         signer: signerWallet.privateKey,
         safeAddress: safeAddress
     });
-
+    
     const safeTransactionData: MetaTransactionData = {
         to: toAddress,
         value: "0",
@@ -45,25 +45,42 @@ export const proposeTransaction = async (
         operation: OperationType.Call
     };
 
-    const safeTransaction = await protocolKitOwner1.createTransaction({
-        transactions: [safeTransactionData]
-    });
-
-    const safeTxHash = await protocolKitOwner1.getTransactionHash(safeTransaction);
-    const signature = await protocolKitOwner1.signHash(safeTxHash);
-
-    const senderAddress = await signerWallet.getAddress();
-
-    // Propose transaction to the service
-    await apiKit.proposeTransaction({
-        safeAddress: safeAddress,
-        safeTransactionData: safeTransaction.data,
-        safeTxHash,
-        senderAddress: senderAddress,
-        senderSignature: signature.data
-    });
-
-    console.log(`Transaction proposed. SafeTxHash: ${safeTxHash}`);
+    let safeTxHash: string;
+    
+    // Check if transaction with same data already exists
+    const pendingTransactions = await apiKit.getPendingTransactions(safeAddress);
+    const existingTx = pendingTransactions.results.find(tx => 
+        tx.data === safeTransactionData.data && tx.to.toLowerCase() === safeTransactionData.to.toLowerCase()
+    );
+    if (existingTx) {
+        console.log(`Transaction already exists. SafeTxHash: ${existingTx.safeTxHash}`);
+        safeTxHash = existingTx.safeTxHash;
+    } else {
+        const nonce = await apiKit.getNextNonce(safeAddress);
+        let safeTransaction = await protocolKitOwner1.createTransaction({
+            transactions: [safeTransactionData],
+            options: {
+                nonce: nonce
+            }
+        });
+        
+        safeTxHash = await protocolKitOwner1.getTransactionHash(safeTransaction);
+    
+        const signature = await protocolKitOwner1.signHash(safeTxHash);
+    
+        const senderAddress = await signerWallet.getAddress();
+    
+        // Propose transaction to the service
+        await apiKit.proposeTransaction({
+            safeAddress: safeAddress,
+            safeTransactionData: safeTransaction.data,
+            safeTxHash,
+            senderAddress: senderAddress,
+            senderSignature: signature.data
+        });
+    
+        console.log(`Transaction proposed. SafeTxHash: ${safeTxHash}`);
+    }
 
     const txHash = waitForConfirmation ? await waitForSafeTxConfirmation(hre, safeTxHash, confirmations) : undefined;
     return { safeTxHash, txHash };
@@ -145,7 +162,44 @@ export const waitForSafeTxConfirmation = async (
         await hre.ethers.provider.waitForTransaction(transactionHash, confirmations);
     }
     return transactionHash!;
-}
+};
+
+/**
+ * Checks if a Safe wallet has a pending transaction with a specific function signature.
+ *
+ * @param hre - The Hardhat runtime environment.
+ * @param safeAddress - The address of the Safe wallet.
+ * @param toAddress - The target contract address.
+ * @param functionSignature - The function signature to check for.
+ * @returns Object containing whether there's a pending transaction and its data if found.
+ */
+export const hasPendingTransactionWithSignature = async (
+    hre: HardhatRuntimeEnvironment,
+    safeAddress: string,
+    toAddress: string,
+    functionSignature: string
+): Promise<{ hasPendingTx: boolean; pendingTxData?: string }> => {
+    const network = await hre.ethers.provider.getNetwork();
+    const apiKit = getSafeApiKit(network.chainId);
+    
+    const normalizedSignature = functionSignature.startsWith('0x') 
+        ? functionSignature 
+        : `0x${functionSignature}`;
+    
+    const pendingTransactions = await apiKit.getPendingTransactions(safeAddress);
+    
+    const pendingTx = pendingTransactions.results.find(tx => 
+        tx.to.toLowerCase() === toAddress.toLowerCase() && 
+        tx.data?.startsWith(normalizedSignature) &&
+        !tx.isExecuted &&
+        tx.isSuccessful !== false
+    );
+
+    return pendingTx 
+        ? { hasPendingTx: true, pendingTxData: pendingTx.data }
+        : { hasPendingTx: false };
+};
+
 
 function getSafeApiKit(chainId: number) {
     let txServiceUrl: string | undefined;
@@ -164,5 +218,7 @@ function getSafeApiKit(chainId: number) {
 }
 
 module.exports = {
-    proposeTransaction, waitForSafeTxConfirmation
+    proposeTransaction, 
+    waitForSafeTxConfirmation,
+    hasPendingTransactionWithSignature
 }

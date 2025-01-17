@@ -1,7 +1,7 @@
 import { ContractFactory, Wallet } from "ethers";
 import { HardhatRuntimeEnvironment } from "hardhat/types";
 import { getProxyAdminContract } from "./contractsHelper";
-import { proposeTransaction } from "./safe";
+import { hasPendingTransactionWithSignature, proposeTransaction } from "./safe";
 import { confirmOperation, getRoleConfigurationByNetwork, RoleConfiguration } from "./utils";
 import { update, updateWithSafe } from "./deployer";
 
@@ -16,24 +16,41 @@ export const upgradeProxy = async (
   const [signer] = await hre.ethers.getSigners();
 
   const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxy);
+  const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
+  const proxyAdminOwner = await proxyAdmin.owner();
+
+  const isSignerOwner = proxyAdminOwner === await signer.getAddress();
 
   console.log(`Upgrading proxy at address ${proxy} to ${upgradeTo}`);
   let newImplementationAddress = implementation;
   if (!newImplementationAddress) {
-    const DefaultContractFactory = await hre.ethers.getContractFactory(upgradeTo) as ContractFactory;
-    const newImplementation = await DefaultContractFactory.deploy();
-    newImplementationAddress = newImplementation.address;
+    if (!isSignerOwner) {
+      // Check if there is a pending transaction with the upgrade function signature
+      const functionSignature = proxyAdmin.interface.getSighash("upgrade");
+      const { hasPendingTx, pendingTxData } = await hasPendingTransactionWithSignature(hre, proxyAdminOwner, proxyAdminAddress, functionSignature);
+  
+      if (hasPendingTx) {
+        const decodedData = proxyAdmin.interface.decodeFunctionData("upgrade", pendingTxData!);
+        const pendingImplementation = decodedData[1]; // decodedData[0] is proxy address
+        
+        console.log(`There is a pending upgrade transaction. Using the implementation address ${pendingImplementation}`);
+        newImplementationAddress = pendingImplementation;
+      }
+    }
 
-    console.log(`New implementation deployed at address ${newImplementationAddress}`);
+    if (!newImplementationAddress) {
+      const DefaultContractFactory = await hre.ethers.getContractFactory(upgradeTo) as ContractFactory;
+      const newImplementation = await DefaultContractFactory.deploy();
+      newImplementationAddress = newImplementation.address;
+  
+      console.log(`New implementation deployed at address ${newImplementationAddress}`);
+    }
+
   } else {
     console.log(`Upgrading to existing implementation at address ${newImplementationAddress}`);
   }
 
-  const proxyAdmin = await getProxyAdminContract(hre, proxyAdminAddress);
-
-  const proxyAdminOwner = await proxyAdmin.owner();
-
-  if (proxyAdminOwner === await signer.getAddress()) {
+  if (isSignerOwner) {
     console.log("Signer is the owner of the ProxyAdmin contract, upgrading directly");
     const upgradeTx = await proxyAdmin.upgrade(proxy, newImplementationAddress);
     await upgradeTx.wait();
@@ -56,6 +73,8 @@ export const updateProxyInformation = async (
   admin: string,
   minterAllowedAmount: string,
   defaultManagers: boolean,
+  isSafe: boolean = false,
+  waitForConfirmations: boolean = false,
   confirmations: number = 1
 ): Promise<void> => {
   const [signer] = await hre.ethers.getSigners();
@@ -71,7 +90,8 @@ export const updateProxyInformation = async (
   } else {
     rolesConfig = {
       minter: minter,
-      admin: admin
+      admin: admin,
+      isSafe: isSafe
     } as RoleConfiguration;
   }
 
@@ -100,7 +120,7 @@ export const updateProxyInformation = async (
   console.log('Updating contracts...');
   if (rolesConfig.isSafe) {
     const signerWallet = signer as unknown as Wallet;
-    const addresses = await updateWithSafe(hre, proxy, signerWallet, rolesConfig, minterAllowedAmount, confirmations);
+    const addresses = await updateWithSafe(hre, proxy, signerWallet, rolesConfig, minterAllowedAmount, waitForConfirmations, confirmations);
     console.log(addresses);
     return;
   }
