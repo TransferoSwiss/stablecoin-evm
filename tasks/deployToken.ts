@@ -30,7 +30,7 @@ task("deployToken", "Deploy token with proxy")
         console.error("Error: When using --default-managers, minter and admin are not needed");
         return;
       }
-      rolesConfig = getRoleConfigurationByNetwork(hre.network.name);
+      rolesConfig = await getRoleConfigurationByNetwork(hre.network.name);
     } else {
       rolesConfig = { 
         minter: minter ?? deployerAddr, 

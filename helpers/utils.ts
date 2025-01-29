@@ -3,6 +3,7 @@ import * as fs from 'fs';
 // import { HardhatRuntimeEnvironment } from 'hardhat/types';
 // import { Wallet } from "ethers";
 import readline from 'readline';
+import axios from 'axios';
 
 interface StringDictionary {
     [key: string]: any;
@@ -32,15 +33,39 @@ export const readJsonFile = (filePath: string): StringDictionary => {
     return jsonObject as StringDictionary;
 }
 
-export const getRoleConfigurationByNetwork = (network: string): RoleConfiguration => {
-    const path = "./.private/stablecoinsRolesConfiguration.json";
-    const jsonFile = readJsonFile(path);
-    const networkConfig: RoleConfiguration = jsonFile[network];
-    if (!networkConfig) {
-        throw Error(`Roles configuration for network ${network} does not exist`);
+// export const getRoleConfigurationByNetwork = (network: string): RoleConfiguration => {
+
+//     const path = "./.private/stablecoinsRolesConfiguration.json";
+//     const jsonFile = readJsonFile(path);
+//     const networkConfig: RoleConfiguration = jsonFile[network];
+//     if (!networkConfig) {
+//         throw Error(`Roles configuration for network ${network} does not exist`);
+//     }
+//     return networkConfig;
+// }
+
+/**
+ * Fetches the role configuration by network from a public Azure Blob Storage URL.
+ *
+ * @param networkName - The name of the network.
+ * @returns The role configuration for the specified network.
+ */
+export const getRoleConfigurationByNetwork = async (networkName: string): Promise<RoleConfiguration> => {
+    try {
+        const blobUrl = process.env.ROLE_CONFIGURATION_BLOB_URL as string;
+        const response = await axios.get(blobUrl);
+        const stablecoinsRolesConfiguration = response.data;
+
+        const networkConfig: RoleConfiguration = stablecoinsRolesConfiguration[networkName];
+        if (!networkConfig) {
+            throw Error(`Roles configuration for network ${networkName} does not exist`);
+        }
+        return networkConfig;
+    } catch (error) {
+        console.error("Error fetching role configuration:", error);
+        throw new Error("Failed to fetch role configuration from Azure Blob Storage.");
     }
-    return networkConfig;
-}
+};
 
 // export const getSignerFromKv = async (hre: HardhatRuntimeEnvironment, tokenSymbol: string): Promise<Wallet> => {
 //     const secretName = `DeployerPrivateKey-${tokenSymbol}`;
