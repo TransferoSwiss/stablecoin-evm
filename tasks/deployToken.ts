@@ -10,11 +10,12 @@ task("deployToken", "Deploy token with proxy")
   .addOptionalParam("minter", "Minter of the token")
   .addOptionalParam("admin", "Admin of the token")
   .addOptionalParam("minterAllowedAmount", "Initial mint allowance amount", "1000000")
+  .addOptionalParam("tag", "Tag of the token")
   .addFlag("verify", "Verify contracts on explorers")
   .addFlag("defaultManagers", "Use default managers stored on the configuration file to set admin and minter")
   .setAction(async (taskArgs, hre) => {
-    const { token, minter, admin, minterAllowedAmount, verify, defaultManagers } = taskArgs;
-
+    const { token, minter, admin, minterAllowedAmount, verify, defaultManagers, tag } = taskArgs;
+  
     const tokenConfig = tokens[token];
     if (!tokenConfig) {
       console.error("Invalid token parameter");
@@ -30,7 +31,7 @@ task("deployToken", "Deploy token with proxy")
         console.error("Error: When using --default-managers, minter and admin are not needed");
         return;
       }
-      rolesConfig = await getRoleConfigurationByNetwork(hre.network.name);
+      rolesConfig = await getRoleConfigurationByNetwork(hre.network.name, tag);
     } else {
       rolesConfig = { 
         minter: minter ?? deployerAddr, 

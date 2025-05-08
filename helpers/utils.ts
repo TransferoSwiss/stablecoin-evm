@@ -10,9 +10,11 @@ interface StringDictionary {
 }
 
 export class RoleConfiguration {
+    network: string = '';
     minter: string = '';
     admin: string = '';
     isSafe: boolean = false;
+    tag: string | null = null;
 }
 
 type TokenConfig = {
@@ -50,13 +52,16 @@ export const readJsonFile = (filePath: string): StringDictionary => {
  * @param networkName - The name of the network.
  * @returns The role configuration for the specified network.
  */
-export const getRoleConfigurationByNetwork = async (networkName: string): Promise<RoleConfiguration> => {
+export const getRoleConfigurationByNetwork = async (networkName: string, tag: string | null = null): Promise<RoleConfiguration> => {
     try {
         const blobUrl = process.env.ROLE_CONFIGURATION_BLOB_URL as string;
         const response = await axios.get(blobUrl);
         const stablecoinsRolesConfiguration = response.data;
-
-        const networkConfig: RoleConfiguration = stablecoinsRolesConfiguration[networkName];
+        
+        const networkConfig: RoleConfiguration = stablecoinsRolesConfiguration.find(
+            (config: RoleConfiguration) => 
+                config.network === networkName && (tag == null ? true : config.tag === tag)
+        );
         if (!networkConfig) {
             throw Error(`Roles configuration for network ${networkName} does not exist`);
         }
@@ -119,6 +124,42 @@ export const tokens: Record<string, TokenConfig> = {
         name: "CLZ Token",
         symbol: "CLZ",
         currency: "CLZ Token",
+        decimals: 18
+    },
+    "RUBZ": {
+        name: "RUBZ Token",
+        symbol: "RUBZ",
+        currency: "RUBZ Token",
+        decimals: 18
+    },
+    "RNDZ": {
+        name: "RNDZ Token",
+        symbol: "RNDZ",
+        currency: "RNDZ Token",
+        decimals: 18
+    },
+    "HKDZ": {
+        name: "HKDZ Token",
+        symbol: "HKDZ",
+        currency: "HKDZ Token",
+        decimals: 18
+    },
+    "UAEZ": {
+        name: "UAEZ Token",
+        symbol: "UAEZ",
+        currency: "UAEZ Token",
+        decimals: 18
+    },
+    "INRZ": {
+        name: "INRZ Token",
+        symbol: "INRZ",
+        currency: "INRZ Token",
+        decimals: 18
+    },
+    "EGPZ": {
+        name: "EGPZ Token",
+        symbol: "EGPZ",
+        currency: "EGPZ Token",
         decimals: 18
     },
     "TEST": {

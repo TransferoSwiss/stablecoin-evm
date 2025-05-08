@@ -76,6 +76,7 @@ export const updateProxyInformation = async (
   minter: string,
   admin: string,
   minterAllowedAmount: string,
+  tag: string,
   defaultManagers: boolean,
   isSafe: boolean = false,
   waitForConfirmations: boolean = false,
@@ -90,7 +91,7 @@ export const updateProxyInformation = async (
       console.error("Error: When using --default-managers, minter and admin are not needed");
       return;
     }
-    rolesConfig = await getRoleConfigurationByNetwork(hre.network.name);
+    rolesConfig = await getRoleConfigurationByNetwork(hre.network.name, tag);
   } else {
     rolesConfig = {
       minter: minter,
