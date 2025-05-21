@@ -14,7 +14,7 @@
     "avalancheFujiTestnet": "https://avalanche-fuji-c-chain-rpc.publicnode.com",
     "mantle": "https://rpc.mantle.xyz",
     "mantleTestnet": "https://rpc.testnet.mantle.xyz",
-    "gnosis": "https://rpc.ankr.com/gnosis",
+    "gnosis": "https://gnosis.drpc.org",
     "base": "https://base.llamarpc.com",
     "baseSepolia": "https://sepolia.base.org",
     "optimisticEthereum": "https://optimism.blockpi.network/v1/rpc/public",
