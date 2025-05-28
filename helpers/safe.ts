@@ -17,6 +17,7 @@ import {
  * @param signerWallet - The wallet of the signer proposing the transaction.
  * @param waitForConfirmation - If true, waits for the transaction to be confirmed and logs updates.
  * @param confirmations - The number of confirmations to wait for if waitForConfirmation is true.
+ * @param replaceLastPendingTx - If true, replaces a pending transaction with the same data.
  * @returns An object containing the Safe transaction hash and the transaction hash if waitForConfirmation is true.
  */
 export const proposeTransaction = async (
@@ -26,13 +27,14 @@ export const proposeTransaction = async (
     callData: string,
     signerWallet: Wallet,
     waitForConfirmation: boolean = false,
-    confirmations: number = 1
+    confirmations: number = 1,
+    replaceLastPendingTx: boolean = false
 ): Promise<{ safeTxHash: string; txHash: string | undefined }> => {
     const network = await hre.ethers.provider.getNetwork();
 
     const apiKit = getSafeApiKit(network.chainId);
     
-    const protocolKitOwner1 = await Safe.init({
+    const protocolKitOwner = await Safe.init({
         provider: hre.network.provider,
         signer: signerWallet.privateKey,
         safeAddress: safeAddress
@@ -49,24 +51,28 @@ export const proposeTransaction = async (
     
     // Check if transaction with same data already exists
     const pendingTransactions = await apiKit.getPendingTransactions(safeAddress);
+    let nonce = await apiKit.getNextNonce(safeAddress);
+    if (replaceLastPendingTx && pendingTransactions.results.length > 0) {
+        nonce = pendingTransactions.results[pendingTransactions.results.length - 1].nonce;
+    }
     const existingTx = pendingTransactions.results.find(tx => 
-        tx.data === safeTransactionData.data && tx.to.toLowerCase() === safeTransactionData.to.toLowerCase()
+        tx.data === safeTransactionData.data && tx.to.toLowerCase() === safeTransactionData.to.toLowerCase() && tx.nonce === nonce
     );
     if (existingTx) {
         console.log(`Transaction already exists. SafeTxHash: ${existingTx.safeTxHash}`);
         safeTxHash = existingTx.safeTxHash;
     } else {
-        const nonce = await apiKit.getNextNonce(safeAddress);
-        let safeTransaction = await protocolKitOwner1.createTransaction({
+        console.log(`Creating transaction with nonce: ${nonce}`);
+        let safeTransaction = await protocolKitOwner.createTransaction({
             transactions: [safeTransactionData],
             options: {
                 nonce: nonce
             }
         });
         
-        safeTxHash = await protocolKitOwner1.getTransactionHash(safeTransaction);
+        safeTxHash = await protocolKitOwner.getTransactionHash(safeTransaction);
     
-        const signature = await protocolKitOwner1.signHash(safeTxHash);
+        const signature = await protocolKitOwner.signHash(safeTxHash);
     
         const senderAddress = await signerWallet.getAddress();
     
@@ -124,11 +130,9 @@ export const waitForSafeTxConfirmation = async (
                 previousLog3 = false;
                 console.log();
             }
-        } else {
-            if (previousConfirmationCount !== 0) {
-                console.log(`No confirmations yet.`);
-                previousConfirmationCount = 0;
-            }
+        } else if (previousConfirmationCount !== 0) {
+            console.log(`No confirmations yet.`);
+            previousConfirmationCount = 0;
         }
         if (transactionDetails.isExecuted) {
             transactionHash = transactionDetails.transactionHash;
@@ -203,13 +207,10 @@ export const hasPendingTransactionWithSignature = async (
 
 function getSafeApiKit(chainId: number) {
     let txServiceUrl: string | undefined;
-    switch (chainId) {
-        case 1284: // moonbeam
-            txServiceUrl = 'https://transaction.multisig.moonbeam.network/api';
-            break;
-        default:
-            txServiceUrl = undefined;
-            break;
+    if (chainId === 1284) { // moonbeam
+        txServiceUrl = 'https://transaction.multisig.moonbeam.network/api';
+    } else {
+        txServiceUrl = undefined;
     }
     return new SafeApiKit({
         chainId: BigInt(chainId),

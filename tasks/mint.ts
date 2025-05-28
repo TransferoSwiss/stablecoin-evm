@@ -12,8 +12,9 @@ task("mint", "Mint new tokens")
   .addFlag("waitForConfirmations", "Wait for Safe confirmations")
   .addOptionalParam("confirmations", "The number of block confirmations to wait for", 5, int)
   .addFlag("defaultManagers", "Use default managers stored on the configuration file to set admin and minter")
+  .addFlag("replacePendingTx", "Replace pending transaction with the same data")
   .setAction(async (taskArgs, hre) => {
-    const { proxy, to, amount, tag, defaultManagers, waitForConfirmations, confirmations } = taskArgs;
+    const { proxy, to, amount, tag, defaultManagers, waitForConfirmations, confirmations, replacePendingTx } = taskArgs;
     let tokenProxy = await hre.ethers.getContractAt("TokenV2_1", proxy);
     const decimals = await tokenProxy.decimals();
 
@@ -29,7 +30,6 @@ task("mint", "Mint new tokens")
     const [signer] = await hre.ethers.getSigners();
     const signerAddr = await signer.getAddress();
     
-    console.log(`Updating proxy address ${proxy}`);
     console.log(`Using signer address as ${signerAddr}`);
     console.log(`Minting ${amount} tokens to address: ${to}`);
     if (rolesConfig) {
@@ -44,15 +44,50 @@ task("mint", "Mint new tokens")
     }
     
     const parsedAmount = hre.ethers.utils.parseUnits(amount, decimals);
-    if (rolesConfig == null || !rolesConfig.isSafe) {
-      // Mint the tokens
+    
+    // Get the minter address to check allowance
+    const minterAddress = rolesConfig?.minter ?? signerAddr;
+    const currentAllowance = await tokenProxy.minterAllowance(minterAddress);
+    
+    console.log(`Current minter allowance: ${hre.ethers.utils.formatUnits(currentAllowance, decimals)}`);
+    console.log(`Amount to mint: ${amount}`);
+    
+    // Check if allowance is sufficient
+    if (currentAllowance.lt(parsedAmount)) {
+      console.log(`Insufficient allowance. Setting allowance to exact mint amount: ${amount}`);
+      
+      if (!rolesConfig?.isSafe) {
+        // Increase allowance directly
+        console.log("Setting minter allowance...");
+        const setAllowanceTx = await tokenProxy.addMinter(minterAddress, parsedAmount);
+        await setAllowanceTx.wait();
+        console.log("Allowance set successfully");
+        
+        // Mint the tokens
+        const tx = await tokenProxy.mint(to, parsedAmount);
+        await tx.wait();
+        
+        console.log(`Minted ${amount} tokens to address: ${to}`);
+      } else {
+        // Propose allowance increase transaction
+        console.log("Proposing allowance increase transaction...");
+        const addMinterData = tokenProxy.interface.encodeFunctionData("addMinter", [rolesConfig.minter, parsedAmount]);
+        await proposeTransaction(hre, rolesConfig.minter, proxy, addMinterData, signer as unknown as Wallet, waitForConfirmations, confirmations, replacePendingTx);
+        
+        // Propose mint transaction
+        console.log("Proposing mint transaction...");
+        const mintData = tokenProxy.interface.encodeFunctionData("mint", [to, parsedAmount]);
+        await proposeTransaction(hre, rolesConfig.minter, proxy, mintData, signer as unknown as Wallet, waitForConfirmations, confirmations);
+      }
+    } else if (!rolesConfig?.isSafe) {
+      // Mint the tokens (allowance is sufficient)
       const tx = await tokenProxy.mint(to, parsedAmount);
       await tx.wait();
       
       console.log(`Minted ${amount} tokens to address: ${to}`);
     } else {
       const mintData = tokenProxy.interface.encodeFunctionData("mint", [to, parsedAmount]);
-      await proposeTransaction(hre, rolesConfig.minter, proxy, mintData, signer as unknown as Wallet, waitForConfirmations, confirmations);
+      await proposeTransaction(hre, rolesConfig.minter, proxy, mintData, signer as unknown as Wallet, waitForConfirmations, confirmations, replacePendingTx);
     }
   }
 );
