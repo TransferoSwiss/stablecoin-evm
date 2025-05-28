@@ -2,198 +2,223 @@
 
 This repository contains the implementation for a managed ERC-20 smart contract with features such as being upgradable via OpenZeppelin Proxy pattern, pausable, having a blacklist, and other features.
 
-The smartcontract is written in Solidity and is meant to be deployed on various EVM-compatible blockchains.
+The smart contract is written in Solidity and is meant to be deployed on various EVM-compatible blockchains.
 
 ## Features 
  
-- The contract is an ERC20 token with a few additional features:
-  - It has an owner (with certain permissions).
-
-  - It can be paused/unpaused by the owner or pauser.
-
-  - It has a blacklist functionality.
-
-  - It has a master minter who can mint tokens and add/remove other minters.
+- The contract is an ERC20 token with additional features:
+  - It has an owner (with certain permissions)
+  - It can be paused/unpaused by the owner or pauser
+  - It has a blacklist functionality
+  - It has a master minter who can mint tokens and add/remove other minters
+  - Upgradeable via OpenZeppelin Proxy pattern
 
 ## Pre-requisites 
 
 You need to have the following installed:
  
-- [Node.js](https://nodejs.org/)
- 
-- [npm](https://www.npmjs.com/)
- 
-- [Hardhat](https://hardhat.org/)
- 
-- [Hardhat Deploy](https://hardhat.org/plugins/hardhat-deploy.html)
+- [Node.js](https://nodejs.org/) (v16 or higher)
+- [npm](https://www.npmjs.com/) (comes with Node.js)
 
-## Setup 
+## Installation 
 
 1. Clone the repository:
 
-
 ```bash
-git clone git@github.com:TransferoSwiss/stablecoin.git
+git clone https://transferoswiss@dev.azure.com/transferoswiss/Blockchain/_git/stablecoin-v2
+cd stablecoin-v2
 ```
 
-1. Install dependencies:
-
-
-```bash
-yarn
-```
-
-1. Compile:
-
+2. Install dependencies:
 
 ```bash
-yarn hardhat compile
+npm install
 ```
 
-1. Unit tests:
-
+3. Create a `.env` file in the root directory and add your environment variables:
 
 ```bash
-REPORT_GAS=true yarn hardhat test
+cp .env.example .env
 ```
 
-1. Run local node if you need to deploy locally:
+Edit the `.env` file with your specific configuration.
 
+## Available Tasks
+
+This project uses Hardhat tasks for various operations. Below are all available tasks with their parameters:
+
+### 1. Deploy Token
+
+Deploy a new token contract with proxy pattern.
 
 ```bash
-yarn hardhat node
+npx hardhat deployToken --token <token_name> --network <network>
 ```
 
-1. Deploy the contracts (change the name of the network, see Hardhat config):
+**Parameters:**
+- `--token` (required): Token to deploy (must be defined in configuration)
+- `--minter` (optional): Minter address for the token
+- `--admin` (optional): Admin address for the token  
+- `--minter-allowed-amount` (optional): Initial mint allowance amount (default: "1000000")
+- `--tag` (optional): Tag of the token for configuration lookup
+- `--verify` (flag): Verify contracts on explorers
+- `--default-managers` (flag): Use default managers from configuration file (when used, minter and admin params are not needed)
+- `--network` (required): The network to deploy to
 
+### 2. Mint Tokens
+
+Mint new tokens to a specified address. Automatically handles minter allowance checks and increases.
 
 ```bash
-yarn hardhat run scripts/deploy.ts --network NETWORK_NAME
+npx hardhat mint --proxy <proxy_address> --to <recipient_address> --amount <amount> --network <network>
 ```
 
-## Upgrade Script 
+**Parameters:**
+- `--proxy` (required): The address of the proxy contract
+- `--to` (required): The address that will receive the tokens
+- `--amount` (required): The amount of tokens to mint
+- `--tag` (optional): Tag of the token for configuration lookup
+- `--wait-for-confirmations` (flag): Wait for Safe confirmations
+- `--confirmations` (optional): Number of block confirmations to wait for (default: 5)
+- `--default-managers` (flag): Use default managers from configuration file
+- `--replace-pending-tx` (flag): Replace pending transaction with the same data
 
-The contract is designed to be upgradable using the OpenZeppelin Proxy pattern. To upgrade the contract on any network, use the following instructions:
+### 3. Add Minter
 
-### 1. Upgrade the Proxy Contract 
-
-You can upgrade the deployed proxy to a new implementation by running the upgrade script.
-
-#### Example of upgrade script usage: 
-
+Add a new minter with specified allowance.
 
 ```bash
-yarn hardhat run scripts/upgrade.ts --network NETWORK_NAME <PROXY_ADDRESS>
+npx hardhat addMinter --proxy <proxy_address> --minter <minter_address> --allowed-amount <amount> --network <network>
 ```
 
-Where:
+**Parameters:**
+- `--proxy` (required): The address of the proxy contract
+- `--minter` (required): The address of the new minter
+- `--allowed-amount` (required): The allowed amount for the minter
 
-- `NETWORK_NAME` is the network you are targeting (e.g., `goerli`, `mainnet`, etc.).
- 
-- `<PROXY_ADDRESS>` is the address of the proxy contract to be upgraded.
-The upgrade script will upgrade the proxy contract to a new implementation, which should be defined in the `upgrade.ts` script.
-### 2. Test the Upgrade 
+### 4. Remove Minter
 
-After upgrading the proxy, you can test that the contract has been correctly upgraded by running the test upgrade script.
-
-#### Example of test upgrade script usage: 
-
+Remove an existing minter.
 
 ```bash
-yarn hardhat run scripts/testUpgrade.ts --network NETWORK_NAME <PROXY_ADDRESS> <NEW_PAUSER_ADDRESS>
+npx hardhat removeMinter --proxy <proxy_address> --minter <minter_address> --network <network>
 ```
 
-Where:
- 
-- `<PROXY_ADDRESS>` is the address of the proxy contract.
- 
-- `<NEW_PAUSER_ADDRESS>` is the new pauser address to be set.
+**Parameters:**
+- `--proxy` (required): The address of the proxy contract
+- `--minter` (required): The address of the minter to remove
 
-This script will test the functionality of the new contract by attempting to set a new pauser.
+### 5. Upgrade Proxy
 
-### Important Notes 
-
-- Ensure that both the proxy address and the new pauser address are valid Ethereum addresses.
-
-- Make sure the upgraded contract has the required functionality before running the test script.
-
-## Docker Integration 
-
-To simplify environment setup, deployment, and testing, Docker can be used. This ensures consistent environments across different machines and simplifies the process of managing dependencies.
-
-### Building the Docker Image 
-
-1. Build the Docker image using the provided Dockerfile:
-
+Upgrade a proxy contract to a new implementation.
 
 ```bash
-docker build -t stablecoin-v2 .
+npx hardhat upgradeProxy --proxy <proxy_address> --upgrade-to <contract_name> --network <network>
 ```
 
-### Running Commands Using Docker 
- 
-- **To run the Hardhat node** :
+**Parameters:**
+- `--proxy` (required): The address of the proxy contract
+- `--upgrade-to` (required): Name of the contract to upgrade to
+- `--implementation` (optional): Address of the implementation contract
+- `--wait-for-confirmations` (flag): Wait for Safe confirmations
+- `--confirmations` (optional): Number of block confirmations to wait for (default: 5)
 
+### 6. Upgrade Workflow
+
+Complete upgrade workflow including proxy upgrade and role updates.
 
 ```bash
-docker run -p 8545:8545 stablecoin-v2 npx hardhat node
+npx hardhat upgradeWorkflow --proxy <proxy_address> --upgrade-to <contract_name> --network <network>
 ```
- 
-- **To compile contracts** :
 
+**Parameters:**
+- `--proxy` (required): The address of the proxy contract
+- `--upgrade-to` (required): Name of the contract to upgrade to
+- `--implementation` (optional): Address of the implementation contract
+- `--minter` (optional): Minter address for the token
+- `--admin` (optional): Admin address for the token
+- `--minter-allowed-amount` (optional): Initial mint allowance amount (default: "1000000")
+- `--default-managers` (flag): Use default managers from configuration file
+- `--is-safe` (flag): Indicate if admin and minter are on Safe
+- `--verify` (flag): Verify contracts on explorers
+- `--wait-for-confirmations` (flag): Wait for Safe confirmations
+- `--confirmations` (optional): Number of block confirmations to wait for (default: 5)
+
+### 7. Get Proxy Information
+
+Retrieve detailed information about a proxy contract.
 
 ```bash
-docker run stablecoin-v2 npx hardhat compile
+npx hardhat getProxyInformation <proxy_address> --network <network>
 ```
- 
-- **To run tests** :
 
+**Parameters:**
+- `<proxy_address>` (positional, required): The address of the proxy contract
+
+### 8. Update Proxy Information
+
+Update proxy roles and configuration.
 
 ```bash
-docker run stablecoin-v2 npx hardhat test
+npx hardhat updateProxyInformation --proxy <proxy_address> --network <network>
 ```
 
-- **To deploy contracts** :
+**Parameters:**
+- `--proxy` (required): The address of the proxy contract
+- `--minter` (optional): Minter address for the token
+- `--admin` (optional): Admin address for the token
+- `--minter-allowed-amount` (optional): Initial mint allowance amount (default: "1000000")
+- `--tag` (optional): Tag of the token for configuration lookup
+- `--default-managers` (flag): Use default managers from configuration file
+- `--is-safe` (flag): Indicate if admin and minter are on Safe
+- `--wait-for-confirmations` (flag): Wait for Safe confirmations
+- `--confirmations` (optional): Number of block confirmations to wait for (default: 5)
 
+## Configuration
 
+The project uses configuration files to manage different network settings and role assignments. Configuration files should be placed in the appropriate directory and referenced using the `--tag` parameter or `--default-managers` flag.
+
+## Safe Integration
+
+The project supports Gnosis Safe integration for multi-signature operations. When using Safe:
+
+- Use the `--wait-for-confirmations` flag to wait for transaction confirmations
+- Use the `--is-safe` flag to indicate Safe-managed addresses
+- The system will automatically propose transactions to the Safe instead of executing them directly
+
+## Networks
+
+Configure your networks in `hardhat.config.ts`. Common networks include:
+- `localhost` - Local development
+- `mainnet` - Ethereum mainnet
+- `polygon` - Polygon mainnet
+- `moonbeam` - Moonbeam network
+
+## Examples
+
+### Deploy and setup a new token:
 ```bash
-docker run stablecoin-v2 npx hardhat run scripts/deploy.ts --network NETWORK_NAME
+npx hardhat deployToken --network moonbeam
 ```
 
-- **To upgrade contracts** :
-
-
+### Mint tokens with automatic allowance management:
 ```bash
-docker run stablecoin-v2 npx hardhat run scripts/upgrade.ts --network NETWORK_NAME <PROXY_ADDRESS>
+npx hardhat mint --proxy 0x123... --to 0x456... --amount 1000 --default-managers --network moonbeam
 ```
- 
-- **To test upgrade contracts** :
 
-
+### Upgrade a proxy contract:
 ```bash
-docker run stablecoin-v2 npx hardhat run scripts/testUpgrade.ts --network NETWORK_NAME <PROXY_ADDRESS> <NEW_PAUSER_ADDRESS>
+npx hardhat upgradeWorkflow --proxy 0x123... --upgrade-to TokenV2_1 --verify --wait-for-confirmations --network moonbeam
 ```
 
-## Verifying Contract - if needed 
+## Contributing
 
-1. Verify on Etherscan-like platforms:
-We are using the [Hardhat Verify Plugin](https://hardhat.org/hardhat-runner/plugins/nomicfoundation-hardhat-verify) , which allows us to verify our contracts in blockchain explorers that use the Etherscan platform.
-Example:
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
+## License
 
-```bash
-yarn hardhat verify --network NETWORK_NAME --contract contracts/Token.sol:Token CONTRACT_ADDRESS CONSTRUCTOR_ARGUMENTS
-```
-
-## Mint Tokens 
-To mint tokens in a testnet, you can run this command with the right parameters, but remember that the `SAFEADMIN` environment variable address must be equal to the address of the deployer wallet.
-
-```bash
-yarn hardhat mint --contract CONTRACT_ADDRESS --to RECIPIENT_ADDRESS --amount AMOUNT
-```
-
-
----
-
-
-Copyright (c) 2024 Transfero.
+This project is licensed under the MIT License - see the LICENSE file for details.
