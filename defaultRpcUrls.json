@@ -22,5 +22,7 @@
     "chiliz": "https://chiliz.publicnode.com",
     "rsk": "https://public-node.rsk.co",
     "xdc": "https://rpc.xdcrpc.com",
-    "linea": "https://rpc.linea.build"
+    "linea": "https://rpc.linea.build",
+    "sonic": "https://rpc.soniclabs.com",
+    "unichain": "https://unichain-rpc.publicnode.com"
 }

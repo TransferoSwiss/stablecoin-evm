@@ -27,6 +27,8 @@ const optimismAPIKey = process.env.OPTIMISM_API_KEY || "";
 const celoscanAPIKey = process.env.CELOSCAN_API_KEY || "";
 const xdcscanAPIKey = process.env.XDCSCAN_API_KEY || "";
 const lineascanAPIKey = process.env.LINEASCAN_API_KEY || "";
+const sonicscanAPIKey = process.env.SONICSCAN_API_KEY || "";
+const uniscanAPIKey = process.env.UNISCAN_API_KEY || "";
 
 if (result.error) {
   throw result.error;
@@ -76,7 +78,9 @@ const config: HardhatUserConfig = {
       chiliz: celoscanAPIKey,
       rsk: celoscanAPIKey,
       xdc: xdcscanAPIKey,
-      linea: lineascanAPIKey
+      linea: lineascanAPIKey,
+      sonic: sonicscanAPIKey,
+      unichain: uniscanAPIKey
     },
     customChains: [
       {
@@ -165,6 +169,22 @@ const config: HardhatUserConfig = {
         urls: {
           apiURL: "https://api.lineascan.build/api",
           browserURL: "https://lineascan.build/"
+        }
+      },
+      {
+        network: "sonic",
+        chainId: 146,
+        urls: {
+          apiURL: "https://api.sonicscan.org/api",
+          browserURL: "https://sonicscan.org/"
+        }
+      },
+      {
+        network: "unichain",
+        chainId: 130,
+        urls: {
+          apiURL: "https://api.uniscan.xyz/api",
+          browserURL: "https://uniscan.xyz/"
         }
       }
     ]
@@ -273,6 +293,14 @@ const config: HardhatUserConfig = {
     },
     linea: {
       url: getRpcUrl("linea"),
+      accounts: [privateKey]
+    },
+    sonic: {
+      url: getRpcUrl("sonic"),
+      accounts: [privateKey]
+    },
+    unichain: {
+      url: getRpcUrl("unichain"),
       accounts: [privateKey]
     }
   },
