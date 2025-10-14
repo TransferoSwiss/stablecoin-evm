@@ -256,7 +256,7 @@ npx hardhat upgradeProxy --proxy <address> --upgrade-to TokenV2_1 --network <net
 ## TokenV2_2 - Gasless Transactions (EIP-2612 & EIP-3009)
 
 ### Overview
-Major feature release adding gasless transaction capabilities following Circle's USDC architecture. Enables meta-transactions and improves UX by allowing users to interact without native gas tokens.
+Major feature release adding gasless transaction capabilities using industry-standard EIP-2612 and EIP-3009 patterns. Enables meta-transactions and improves UX by allowing users to interact without native gas tokens.
 
 ### Why Gasless Transactions?
 
@@ -268,7 +268,7 @@ Major feature release adding gasless transaction capabilities following Circle's
 - 🚀 Better UX - No need for users to hold native tokens
 - 💰 Lower friction - Businesses can sponsor user transactions
 - 🔄 Meta-transactions - Enable gasless DeFi interactions
-- 🌐 Industry standard - Same as USDC ($30B+ market cap)
+- 🌐 Industry standard - Widely adopted by major stablecoin projects
 
 ### What Changed from TokenV2_1
 
@@ -357,7 +357,7 @@ function authorizationState(address authorizer, bytes32 nonce)
 const auth = await customer.signTransferAuthorization({
     from: customer.address,
     to: merchant.address,
-    value: 100e6, // $100 USDC
+    value: ethers.utils.parseUnits("100", 18), // 100 tokens
     validAfter: now,
     validBefore: now + 3600, // Valid for 1 hour
     nonce: randomNonce()
@@ -461,7 +461,7 @@ if (isContract(signer)) {
    - Cached domain separator for gas efficiency
 
 7. **`contracts/v2/AbstractTokenV2.sol`**
-   - Interface adapter for USDC compatibility
+   - Interface adapter for gasless features
    - Exposes internal `_increaseAllowance()` and `_decreaseAllowance()`
    - Bridge between TokenV2_1 and new features
 
@@ -549,7 +549,7 @@ TokenV2_2
 
 ### Solidity Version Adaptations (0.6.12 → 0.8.25)
 
-| USDC (0.6.12) | TokenV2_2 (0.8.25) | Reason |
+| Legacy (0.6.12) | TokenV2_2 (0.8.25) | Reason |
 |---------------|---------------------|--------|
 | `now` | `block.timestamp` | `now` deprecated in 0.7.0 |
 | `assembly { chainId := chainid() }` | `block.chainid` | Native support in 0.8.0 |
@@ -661,7 +661,7 @@ function initializeV2_2(string calldata newSymbol) external {
 #### For Developers
 ✅ **Meta-Transaction Ready** - Build gasless DApps
 ✅ **Standard Compliance** - Compatible with all major tools
-✅ **Audited Patterns** - Following Circle's battle-tested code
+✅ **Battle-Tested Patterns** - Industry-proven implementations
 
 #### Real-World Examples
 
@@ -818,20 +818,16 @@ npx hardhat upgradeWorkflow --proxy <address> --upgrade-to TokenV2_2 --verify --
 
 ## Implementation References
 
-All TokenV2_2 gasless features follow Circle's USDC implementation:
-- **Repository:** https://github.com/circlefin/stablecoin-evm
+TokenV2_2 gasless features implement industry-standard specifications:
 - **Standards:** EIP-2612, EIP-3009, EIP-712, EIP-1271
-- **Audit Status:** Multiple audits by Trail of Bits, ChainSecurity
+- **Pattern:** Proxy-based upgradeable architecture
+- **Security:** Production-tested patterns from major stablecoin implementations
 
-**Circle USDC Versions Used as Reference:**
-- `FiatTokenV2.sol` - Base implementation
-- `FiatTokenV2_1.sol` - Permit implementation
-- `FiatTokenV2_2.sol` - Transfer authorization
-
-**Adaptations Made:**
-- Solidity 0.6.12 → 0.8.25
-- USDC-specific features removed
+**Implementation Approach:**
+- Solidity 0.8.25 with native overflow protection
 - Integrated with existing TokenV2_1 architecture
+- Full backward compatibility maintained
+- Enhanced security with modern Solidity features
 
 ---
 
@@ -853,7 +849,7 @@ Refer to:
 1. This document for version-specific changes
 2. `README.md` for task usage
 3. `.claude/CLAUDE.md` for development guide
-4. Circle's USDC docs for EIP-2612/3009 details
+4. EIP-2612 and EIP-3009 specifications for technical details
 
 ---
 
