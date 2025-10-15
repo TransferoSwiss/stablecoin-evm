@@ -314,6 +314,7 @@ const config: HardhatUserConfig = {
     outputFile: 'gas-report.txt',
     L1: "ethereum",
     L1Etherscan: etherscanAPIKey,
+    gasPriceApi: `https://api.etherscan.io/v2/api?module=proxy&action=eth_gasPrice&chainid=1${etherscanAPIKey ? `&apikey=${etherscanAPIKey}` : ""}`,
     // L2: "arbitrum",
     // L2Etherscan: arbiscanAPIKey,
     coinmarketcap: process.env.COINMARKETCAP_API_KEY,
