@@ -1,12 +1,24 @@
 import { HardhatRuntimeEnvironment } from "hardhat/types";
-import '@openzeppelin/hardhat-upgrades';
+import "@openzeppelin/hardhat-upgrades";
 import { getImplementationVersion, getProxyAdminContract } from "./contractsHelper";
 import { RoleConfiguration } from "./utils";
 import { Wallet } from "ethers";
 import { proposeTransaction } from "./safe";
+import { TokenV2_2 } from "../src/types/contracts/TokenV2_2";
 
-export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbol: string, currency: string,
-    decimals: number, rolesConfig: RoleConfiguration, initialMintAmount: string, deployerAddr: string) => {
+const TOKEN_V2_2_CONTRACT_NAME = "TokenV2_2";
+
+export const deploy = async (
+    hre: HardhatRuntimeEnvironment,
+    name: string,
+    symbol: string,
+    currency: string,
+    decimals: number,
+    rolesConfig: RoleConfiguration,
+    initialMintAmount: string,
+    deployerAddr: string,
+    implementationName: "TokenV2_1" | "TokenV2_2" = "TokenV2_2"
+) => {
 
     const { minter, admin } = rolesConfig;
 
@@ -23,7 +35,7 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
     const constructorArguments = [name, symbol, currency, decimals, masterMinter, pauser, blacklister, owner];
 
     // Deploying our smart contracts
-    let TokenFactory = await hre.ethers.getContractFactory("TokenV2_1");
+    let TokenFactory = await hre.ethers.getContractFactory(implementationName);
 
     const deployedProxy = await hre.upgrades.deployProxy(
         TokenFactory,
@@ -32,9 +44,23 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
     );
     await deployedProxy.deployTransaction.wait(2);
 
-    const tokenProxy = await hre.ethers.getContractAt("TokenV2_1", deployedProxy.address);
+    const tokenProxy = await hre.ethers.getContractAt(implementationName, deployedProxy.address);
 
     const proxyAddress = tokenProxy.address;
+
+    if (implementationName === TOKEN_V2_2_CONTRACT_NAME) {
+        const initializeData = tokenProxy.interface.encodeFunctionData("initializeV2_2");
+        console.log("Initializing TokenV2_2...");
+        const tokenProxyWithInitializer = tokenProxy as TokenV2_2;
+        try {
+            const initTx = await tokenProxyWithInitializer.initializeV2_2();
+            await initTx.wait();
+            console.log("TokenV2_2 initialized successfully");
+        } catch (error) {
+            console.error("TokenV2_2 initialization failed. Calldata:", initializeData);
+            throw error;
+        }
+    }
 
     if (minter != masterMinter) {
         console.log(`Configuring minter to ${minter}`);
@@ -94,6 +120,7 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
     const proxyPauserAddress = await tokenProxy.pauser();
     const proxyBlacklisterAddress = await tokenProxy.blacklister();
     const proxyAdminOwnerAddress = await proxyAdmin.owner();
+    const implementationVersion = await getImplementationVersion(hre, implementationAddress);
 
     return {
         proxy: {
@@ -105,7 +132,7 @@ export const deploy = async (hre: HardhatRuntimeEnvironment, name: string, symbo
         },
         implementation: {
             address: implementationAddress,
-            version: "2.1"
+            version: implementationVersion
         },
         proxyAdmin: {
             address: proxyAdminAddress,
@@ -232,11 +259,11 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
 }
 
 export const updateWithSafe = async (
-    hre: HardhatRuntimeEnvironment, 
-    proxyAddress: string, 
+    hre: HardhatRuntimeEnvironment,
+    proxyAddress: string,
     signerWallet: Wallet,
-    rolesConfig: RoleConfiguration, 
-    initialMintAmount?: string, 
+    rolesConfig: RoleConfiguration,
+    initialMintAmount?: string,
     waitForConfirmations: boolean = false,
     confirmations: number = 5
 ) => {
@@ -278,7 +305,7 @@ export const updateWithSafe = async (
     }
 
     const masterMinterAddress = await tokenProxy.masterMinter();
-    
+
     if (minter != masterMinterAddress) {
         const isPreviousMasterMinter = await tokenProxy.isMinter(masterMinterAddress);
 
@@ -296,7 +323,7 @@ export const updateWithSafe = async (
             const removeMinterData = tokenProxy.interface.encodeFunctionData("removeMinter", [masterMinterAddress]);
             await proposeTransaction(hre, minter, proxyAddress, removeMinterData, signerWallet, waitForConfirmations, confirmations);
         }
-        
+
         const isMinter = await tokenProxy.isMinter(minter);
         if (!isMinter && initialMintAmount) {
             const decimals = await tokenProxy.decimals();
