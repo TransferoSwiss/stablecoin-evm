@@ -581,22 +581,15 @@ npx hardhat upgradeWorkflow \
   --network <network>
 
 # 2. Initialize V2_2 (required - sets up domain separator)
-# This is done automatically by upgradeWorkflow task
-TokenV2_2(proxyAddress).initializeV2_2("");
+# The upgradeWorkflow task executes initializeV2_2() automatically and proposes it to the Safe owner when the proxy owner is not the local signer.
 ```
 
 #### Initialization Function
 ```solidity
-function initializeV2_2(string calldata newSymbol) external {
-    // Can only be called once
-    require(_initializedVersion < 2, "Already initialized");
-    _initializedVersion = 2;
-
-    // Optional: update symbol during upgrade
-    if (bytes(newSymbol).length > 0) {
-        _symbol = newSymbol;
-        emit SymbolChanged(newSymbol);
-    }
+function initializeV2_2() external onlyOwner {
+    require(_initializedVersion == 0, "TokenV2_2: already initialized");
+    _DEPRECATED_CACHED_DOMAIN_SEPARATOR = EIP712.makeDomainSeparator(name(), "2");
+    _initializedVersion = 1;
 }
 ```
 

@@ -60,6 +60,7 @@ npx hardhat deployToken --token <token_name> --network <network>
 - `--minter` (optional): Minter address for the token
 - `--admin` (optional): Admin address for the token  
 - `--minter-allowed-amount` (optional): Initial mint allowance amount (default: "1000000")
+- `--implementation` (optional): Implementation contract to deploy (`TokenV2_1` by default, set to `TokenV2_2` to deploy the latest version)
 - `--tag` (optional): Tag of the token for configuration lookup
 - `--verify` (flag): Verify contracts on explorers
 - `--default-managers` (flag): Use default managers from configuration file (when used, minter and admin params are not needed)
@@ -131,6 +132,8 @@ Complete upgrade workflow including proxy upgrade and role updates.
 npx hardhat upgradeWorkflow --proxy <proxy_address> --upgrade-to <contract_name> --network <network>
 ```
 
+- When `--upgrade-to TokenV2_2` the task will automatically execute `initializeV2_2()` after the proxy upgrade. If the proxy owner differs from the local signer and is a Safe, the initializer is proposed to the Safe automatically.
+
 **Parameters:**
 - `--proxy` (required): The address of the proxy contract
 - `--upgrade-to` (required): Name of the contract to upgrade to
@@ -198,7 +201,7 @@ Configure your networks in `hardhat.config.ts`. Common networks include:
 
 ### Deploy and setup a new token:
 ```bash
-npx hardhat deployToken --network moonbeam
+npx hardhat deployToken --network moonbeam --implementation TokenV2_2
 ```
 
 ### Mint tokens with automatic allowance management:
@@ -208,7 +211,7 @@ npx hardhat mint --proxy 0x123... --to 0x456... --amount 1000 --default-managers
 
 ### Upgrade a proxy contract:
 ```bash
-npx hardhat upgradeWorkflow --proxy 0x123... --upgrade-to TokenV2_1 --verify --wait-for-confirmations --network moonbeam
+npx hardhat upgradeWorkflow --proxy 0x123... --upgrade-to TokenV2_2 --verify --wait-for-confirmations --network moonbeam
 ```
 
 ## Contributing
