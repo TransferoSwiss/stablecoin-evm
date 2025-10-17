@@ -119,7 +119,7 @@ The npm scripts `pullRolesFile`, `pushRolesFile`, and `diffRolesFile` depend on 
 
 ## Security
 
-Report vulnerabilities privately to `security@transferoswiss.ch` with reproduction steps and impact analysis. Do **not** open public GitHub issues for security concerns. We acknowledge reports within five business days. See [SECURITY.md](SECURITY.md) for the current support matrix.
+Report vulnerabilities privately to `security@transfero.com` with reproduction steps and impact analysis. Do **not** open public GitHub issues for security concerns. We acknowledge reports within five business days. See [SECURITY.md](SECURITY.md) for the current support matrix.
 
 ## Contributing
 
