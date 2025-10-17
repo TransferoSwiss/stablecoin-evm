@@ -10,21 +10,27 @@ task("deployToken", "Deploy token with proxy")
   .addOptionalParam("minter", "Minter of the token")
   .addOptionalParam("admin", "Admin of the token")
   .addOptionalParam("minterAllowedAmount", "Initial mint allowance amount", "1000000")
+  .addOptionalParam("implementation", "Implementation contract to deploy (TokenV2_1 or TokenV2_2)", "TokenV2_2")
   .addOptionalParam("tag", "Tag of the token")
   .addFlag("verify", "Verify contracts on explorers")
   .addFlag("defaultManagers", "Use default managers stored on the configuration file to set admin and minter")
   .setAction(async (taskArgs, hre) => {
-    const { token, minter, admin, minterAllowedAmount, verify, defaultManagers, tag } = taskArgs;
-  
+    const { token, minter, admin, minterAllowedAmount, verify, defaultManagers, tag, implementation } = taskArgs;
+
     const tokenConfig = tokens[token];
     if (!tokenConfig) {
       console.error("Invalid token parameter");
       return;
     }
-    
+
+    if (!["TokenV2_1", "TokenV2_2"].includes(implementation)) {
+      console.error("Invalid implementation parameter. Allowed values: TokenV2_1, TokenV2_2");
+      return;
+    }
+
     const [deployer] = await hre.ethers.getSigners();
     const deployerAddr = await deployer.getAddress();
-    
+
     let rolesConfig = null;
     if (defaultManagers) {
       if (minter || admin) {
@@ -33,12 +39,12 @@ task("deployToken", "Deploy token with proxy")
       }
       rolesConfig = await getRoleConfigurationByNetwork(hre.network.name, tag);
     } else {
-      rolesConfig = { 
-        minter: minter ?? deployerAddr, 
-        admin: admin ?? deployerAddr 
+      rolesConfig = {
+        minter: minter ?? deployerAddr,
+        admin: admin ?? deployerAddr
       } as RoleConfiguration;
     }
-    
+
     // Verify if the provided address is a valid Ethereum address
     if (!hre.ethers.utils.isAddress(rolesConfig.minter)) {
       console.error("Error: Minter is an invalid Ethereum address");
@@ -48,7 +54,7 @@ task("deployToken", "Deploy token with proxy")
       console.error("Error: Admin is an invalid Ethereum address");
       return;
     }
-    
+
     console.log(`Deploying token ${tokenConfig.symbol}`);
     console.log(`Using deployer address as ${deployerAddr}`);
     console.log(`Using ${rolesConfig.isSafe ? "Safe " : ""}minter address as ${rolesConfig.minter}`);
@@ -63,7 +69,7 @@ task("deployToken", "Deploy token with proxy")
 
     console.log('Deploying contracts...');
     const addresses = await deploy(hre, tokenConfig.name, tokenConfig.symbol, tokenConfig.currency, tokenConfig.decimals,
-      rolesConfig, minterAllowedAmount, deployerAddr);
+      rolesConfig, minterAllowedAmount, deployerAddr, implementation);
     console.log(addresses);
 
     if (verify) {

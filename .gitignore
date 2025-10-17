@@ -13,3 +13,4 @@ src/types
 contracts/.DS_store
 abi/*
 .private
+CLAUDE.md

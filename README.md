@@ -1,224 +1,130 @@
-# Managed ERC-20 
+# Transfero Stablecoin (Managed ERC-20)
 
-This repository contains the implementation for a managed ERC-20 smart contract with features such as being upgradable via OpenZeppelin Proxy pattern, pausable, having a blacklist, and other features.
+Transfero's managed ERC-20 implementation powers our stablecoin deployments across EVM-compatible networks. The contracts are written in Solidity, rely on OpenZeppelin's upgradeable proxy pattern, and ship with governance tooling for multi-tenant operations.
 
-The smart contract is written in Solidity and is meant to be deployed on various EVM-compatible blockchains.
+<!-- omit in toc -->
+## Table of Contents
 
-## Features 
- 
-- The contract is an ERC20 token with additional features:
-  - It has an owner (with certain permissions)
-  - It can be paused/unpaused by the owner or pauser
-  - It has a blacklist functionality
-  - It has a master minter who can mint tokens and add/remove other minters
-  - Upgradeable via OpenZeppelin Proxy pattern
+- [Setup](#setup)
+  - [Development Environment](#development-environment)
+  - [Project Bootstrap](#project-bootstrap)
+- [Development](#development)
+  - [Contract Artifacts and Types](#contract-artifacts-and-types)
+  - [Testing and Coverage](#testing-and-coverage)
+  - [Formatting and Static Checks](#formatting-and-static-checks)
+- [Deployment](#deployment)
+- [Contracts](#contracts)
+- [Feature Highlights](#feature-highlights)
+- [Operational Tooling](#operational-tooling)
+- [Additional Documentation](#additional-documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [License](#license)
 
-## Pre-requisites 
+## Setup
 
-You need to have the following installed:
- 
-- [Node.js](https://nodejs.org/) (v16 or higher)
-- [npm](https://www.npmjs.com/) (comes with Node.js)
+### Development Environment
 
-## Installation 
+- Node.js 20.9.0 or newer (`nvm use` recommended)
+- npm 10.x (bundled with Node)
+- Optional: Yarn 1.22.x if you prefer `yarn` workflows
+- Optional: Foundry (`forge`/`cast`) for simulation and verification flows
 
-1. Clone the repository:
+Install global tooling as needed:
 
 ```bash
-git clone https://transferoswiss@dev.azure.com/transferoswiss/Blockchain/_git/stablecoin-v2
-cd stablecoin-v2
+npm install -g npm@latest
 ```
 
-2. Install dependencies:
+### Project Bootstrap
 
 ```bash
+git clone https://github.com/transfero/stablecoin-evm.git
+cd stablecoin-evm
 npm install
-```
-
-3. Create a `.env` file in the root directory and add your environment variables:
-
-```bash
 cp .env.example .env
 ```
 
-Edit the `.env` file with your specific configuration.
-
-## Available Tasks
-
-This project uses Hardhat tasks for various operations. Below are all available tasks with their parameters:
-
-### 1. Deploy Token
-
-Deploy a new token contract with proxy pattern.
+Populate `.env` with real keys before running Hardhat tasks. The file is gitignored and should never be committed. Compile once to generate ABI exports and TypeChain bindings:
 
 ```bash
-npx hardhat deployToken --token <token_name> --network <network>
+npx hardhat compile
 ```
 
-**Parameters:**
-- `--token` (required): Token to deploy (must be defined in configuration)
-- `--minter` (optional): Minter address for the token
-- `--admin` (optional): Admin address for the token  
-- `--minter-allowed-amount` (optional): Initial mint allowance amount (default: "1000000")
-- `--tag` (optional): Tag of the token for configuration lookup
-- `--verify` (flag): Verify contracts on explorers
-- `--default-managers` (flag): Use default managers from configuration file (when used, minter and admin params are not needed)
-- `--network` (required): The network to deploy to
+Refer to [`TOKEN_EVOLUTION.md`](TOKEN_EVOLUTION.md) for a guided walkthrough of each contract release.
 
-### 2. Mint Tokens
+## Development
 
-Mint new tokens to a specified address. Automatically handles minter allowance checks and increases.
+### Contract Artifacts and Types
+
+- `npx hardhat compile` builds Solidity artefacts and maintains ABI bundles under `abi/`.
+- TypeChain typings are emitted to `src/types/`; import them for strongly typed integrations.
+
+### Testing and Coverage
 
 ```bash
-npx hardhat mint --proxy <proxy_address> --to <recipient_address> --amount <amount> --network <network>
+npx hardhat test                 # Unit and integration tests
+npx hardhat coverage             # Solidity coverage reports
+REPORT_GAS=true npx hardhat test # Gas benchmarking
 ```
 
-**Parameters:**
-- `--proxy` (required): The address of the proxy contract
-- `--to` (required): The address that will receive the tokens
-- `--amount` (required): The amount of tokens to mint
-- `--tag` (optional): Tag of the token for configuration lookup
-- `--wait-for-confirmations` (flag): Wait for Safe confirmations
-- `--confirmations` (optional): Number of block confirmations to wait for (default: 5)
-- `--default-managers` (flag): Use default managers from configuration file
-- `--replace-pending-tx` (flag): Replace pending transaction with the same data
+Generated artefacts (`coverage/`, `gas-report.txt`, `artifacts/`, `cache/`) remain untracked.
 
-### 3. Add Minter
+### Formatting and Static Checks
 
-Add a new minter with specified allowance.
+We do not enforce a repository-wide formatter yet. Use your editor's TypeScript and Solidity tooling, and ensure `npm run hardReset` succeeds before opening a PR to validate a clean install/build/compile cycle.
 
-```bash
-npx hardhat addMinter --proxy <proxy_address> --minter <minter_address> --allowed-amount <amount> --network <network>
-```
+## Deployment
 
-**Parameters:**
-- `--proxy` (required): The address of the proxy contract
-- `--minter` (required): The address of the new minter
-- `--allowed-amount` (required): The allowed amount for the minter
+Hardhat tasks orchestrate deployments and post-deployment operations:
 
-### 4. Remove Minter
+- `npx hardhat deployToken --token <name> --network <network>`  
+  Deploys a proxy + implementation pair. Pass `--implementation TokenV2_2` for the latest release, or `--tag <alias>` to reuse role presets.
+- `npx hardhat mint --proxy <address> --to <address> --amount <amount> --network <network>`  
+  Mints while enforcing master-minter allowances and optionally refreshing them via `--default-managers`.
+- `npx hardhat upgradeWorkflow --proxy <address> --upgrade-to TokenV2_2 --network <network>`  
+  Executes the full upgrade lifecycle, including Safe proposals when the proxy owner is a multisig.
 
-Remove an existing minter.
+Explore additional operations (`addMinter`, `removeMinter`, `updateProxyInformation`, `verifyProxy`, `proposeSafe`, etc.) via `npx hardhat --help`.
 
-```bash
-npx hardhat removeMinter --proxy <proxy_address> --minter <minter_address> --network <network>
-```
+## Contracts
 
-**Parameters:**
-- `--proxy` (required): The address of the proxy contract
-- `--minter` (required): The address of the minter to remove
+The repository follows the same proxy pattern used by major stablecoins:
 
-### 5. Upgrade Proxy
+- `contracts/TokenProxy.sol` implements the EIP-1967 transparent proxy admin flow.
+- Implementation contracts (`TokenV2.sol`, `TokenV2_1.sol`, `TokenV2_2.sol`) inherit OpenZeppelin upgradeable modules and preserve storage compatibility across versions.
+- Shared libraries under `contracts/v2/` introduce EIP-2612 and EIP-3009 support for gasless approvals and transfers.
 
-Upgrade a proxy contract to a new implementation.
+## Feature Highlights
 
-```bash
-npx hardhat upgradeProxy --proxy <proxy_address> --upgrade-to <contract_name> --network <network>
-```
+- **Role separation**: owner, master minter, pauser, and blacklister roles with dedicated update flows.
+- **Pausable**: emergency controls that halt transfers, minting, and burning.
+- **Blacklist**: deny-listed accounts cannot send or receive tokens.
+- **Mint governance**: master minter assigns allowances; Safe integrations ensure multi-signature oversight.
+- **Upgradeable**: admin-controlled proxy upgrades, with initializer guards to prevent repeat execution.
+- **Metadata management**: update token name, symbol, and currency identifiers post-deployment.
 
-**Parameters:**
-- `--proxy` (required): The address of the proxy contract
-- `--upgrade-to` (required): Name of the contract to upgrade to
-- `--implementation` (optional): Address of the implementation contract
-- `--wait-for-confirmations` (flag): Wait for Safe confirmations
-- `--confirmations` (optional): Number of block confirmations to wait for (default: 5)
+## Operational Tooling
 
-### 6. Upgrade Workflow
+The npm scripts `pullRolesFile`, `pushRolesFile`, and `diffRolesFile` depend on Transfero's internal `blob` CLI and private storage. External contributors should rely on the published Hardhat tasks instead; the scripts remain inert without internal credentials.
 
-Complete upgrade workflow including proxy upgrade and role updates.
+## Additional Documentation
 
-```bash
-npx hardhat upgradeWorkflow --proxy <proxy_address> --upgrade-to <contract_name> --network <network>
-```
+- [`docs/TokenV2.md`](docs/TokenV2.md): overview of the base implementation
+- [`docs/TokenV2_1.md`](docs/TokenV2_1.md) and [`docs/TokenV2_2.md`](docs/TokenV2_2.md): upgrade details
+- [`docs/TokenProxy.md`](docs/TokenProxy.md): proxy control and upgrade strategy
+- [`docs/MaliciousContract.md`](docs/MaliciousContract.md): adversarial considerations
+- [`CHANGELOG.md`](CHANGELOG.md): release notes for each on-chain deployment
+- [`TOKEN_EVOLUTION.md`](TOKEN_EVOLUTION.md): consolidated release history and migration guide
 
-**Parameters:**
-- `--proxy` (required): The address of the proxy contract
-- `--upgrade-to` (required): Name of the contract to upgrade to
-- `--implementation` (optional): Address of the implementation contract
-- `--minter` (optional): Minter address for the token
-- `--admin` (optional): Admin address for the token
-- `--minter-allowed-amount` (optional): Initial mint allowance amount (default: "1000000")
-- `--default-managers` (flag): Use default managers from configuration file
-- `--is-safe` (flag): Indicate if admin and minter are on Safe
-- `--verify` (flag): Verify contracts on explorers
-- `--wait-for-confirmations` (flag): Wait for Safe confirmations
-- `--confirmations` (optional): Number of block confirmations to wait for (default: 5)
+## Security
 
-### 7. Get Proxy Information
-
-Retrieve detailed information about a proxy contract.
-
-```bash
-npx hardhat getProxyInformation <proxy_address> --network <network>
-```
-
-**Parameters:**
-- `<proxy_address>` (positional, required): The address of the proxy contract
-
-### 8. Update Proxy Information
-
-Update proxy roles and configuration.
-
-```bash
-npx hardhat updateProxyInformation --proxy <proxy_address> --network <network>
-```
-
-**Parameters:**
-- `--proxy` (required): The address of the proxy contract
-- `--minter` (optional): Minter address for the token
-- `--admin` (optional): Admin address for the token
-- `--minter-allowed-amount` (optional): Initial mint allowance amount (default: "1000000")
-- `--tag` (optional): Tag of the token for configuration lookup
-- `--default-managers` (flag): Use default managers from configuration file
-- `--is-safe` (flag): Indicate if admin and minter are on Safe
-- `--wait-for-confirmations` (flag): Wait for Safe confirmations
-- `--confirmations` (optional): Number of block confirmations to wait for (default: 5)
-
-## Configuration
-
-The project uses configuration files to manage different network settings and role assignments. Configuration files should be placed in the appropriate directory and referenced using the `--tag` parameter or `--default-managers` flag.
-
-## Safe Integration
-
-The project supports Gnosis Safe integration for multi-signature operations. When using Safe:
-
-- Use the `--wait-for-confirmations` flag to wait for transaction confirmations
-- Use the `--is-safe` flag to indicate Safe-managed addresses
-- The system will automatically propose transactions to the Safe instead of executing them directly
-
-## Networks
-
-Configure your networks in `hardhat.config.ts`. Common networks include:
-- `localhost` - Local development
-- `mainnet` - Ethereum mainnet
-- `polygon` - Polygon mainnet
-- `moonbeam` - Moonbeam network
-
-## Examples
-
-### Deploy and setup a new token:
-```bash
-npx hardhat deployToken --network moonbeam
-```
-
-### Mint tokens with automatic allowance management:
-```bash
-npx hardhat mint --proxy 0x123... --to 0x456... --amount 1000 --default-managers --network moonbeam
-```
-
-### Upgrade a proxy contract:
-```bash
-npx hardhat upgradeWorkflow --proxy 0x123... --upgrade-to TokenV2_1 --verify --wait-for-confirmations --network moonbeam
-```
+Report vulnerabilities privately to `security@transfero.com` with reproduction steps and impact analysis. Do **not** open public GitHub issues for security concerns. We acknowledge reports within five business days. See [SECURITY.md](SECURITY.md) for the current support matrix.
 
 ## Contributing
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+Review [CONTRIBUTING.md](CONTRIBUTING.md) for workflow expectations, testing requirements, and PR etiquette.
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+Licensed under the [Apache License 2.0](LICENSE). Source files include SPDX headers to ease reuse and compliance.

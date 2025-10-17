@@ -1,7 +1,7 @@
 {
-    "name": "stablecoin-v2",
+    "name": "stablecoin-evm",
     "version": "1.0.0",
-    "license": "MIT",
+    "license": "Apache-2.0",
     "scripts": {
         "reset": "bash ./commands/resetProject.sh",
         "hardReset": "bash ./commands/hardResetProject.sh",

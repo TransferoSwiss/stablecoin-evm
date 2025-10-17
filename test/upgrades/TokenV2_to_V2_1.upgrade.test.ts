@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import { ethers, upgrades } from "hardhat";
 import { Signer } from "ethers";
-import { TokenV2_1 } from "../src/types";
+import { TokenV2_1 } from "../../src/types";
 
 describe("Token Upgrade", function () {
 
@@ -12,23 +12,23 @@ describe("Token Upgrade", function () {
         let masterMinterAddress: string, pauserAddress: string, blacklisterAddress: string, ownerAddress: string;
         let deployerAddress: string, minter1Address: string, minter2Address: string, nonMinterAddress: string, recipient1Address: string, recipient2Address: string;
         let tokenV2ImplementationAddress: string, tokenV2ProxyAddress: string, tokenV2ProxyAdminAddress: string;
-    
+
         beforeEach(async function () {
             [deployer, owner, masterMinter, pauser, blacklister, minter1, minter2, nonMinter, recipient1, recipient2] = await ethers.getSigners();
             ownerAddress = await owner.getAddress();
             masterMinterAddress = await masterMinter.getAddress();
             pauserAddress = await pauser.getAddress();
             blacklisterAddress = await blacklister.getAddress();
-            
+
             deployerAddress = await deployer.getAddress();
             minter1Address = await minter1.getAddress();
             minter2Address = await minter2.getAddress();
             nonMinterAddress = await nonMinter.getAddress();
             recipient1Address = await recipient1.getAddress();
             recipient2Address = await recipient2.getAddress();
-    
+
             const TokenV2Factory = await ethers.getContractFactory("TokenV2");
-    
+
             const deployedToken = await upgrades.deployProxy(TokenV2Factory, [
                 "Test Token", "TST", "USD", 18, masterMinterAddress, pauserAddress, blacklisterAddress, ownerAddress
             ]);
@@ -61,12 +61,12 @@ describe("Token Upgrade", function () {
 
             it("Should change implementation address", async function () {
                 expect(await upgrades.erc1967.getImplementationAddress(tokenV2_1.address))
-                .to.not.equal(tokenV2ImplementationAddress);
+                    .to.not.equal(tokenV2ImplementationAddress);
             });
 
             it("Should maintain proxy admin address", async function () {
                 expect(await upgrades.erc1967.getAdminAddress(tokenV2_1.address))
-                .to.equal(tokenV2ProxyAdminAddress);
+                    .to.equal(tokenV2ProxyAdminAddress);
             });
         });
 
@@ -83,6 +83,10 @@ describe("Token Upgrade", function () {
             it("Should maintain token balances", async function () {
                 expect(await tokenV2_1.balanceOf(recipient1Address)).to.equal(ethers.utils.parseUnits("200", 18));
                 expect(await tokenV2_1.balanceOf(recipient2Address)).to.equal(ethers.utils.parseUnits("300", 18));
+            });
+
+            it("Should maintain total supply", async function () {
+                expect(await tokenV2_1.totalSupply()).to.equal(ethers.utils.parseUnits("500", 18));
             });
         });
 
