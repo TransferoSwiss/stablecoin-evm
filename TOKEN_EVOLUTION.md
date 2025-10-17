@@ -1,6 +1,6 @@
 # Token Contract Evolution & Update History
 
-**Repository:** stablecoin-v2
+**Repository:** stablecoin-evm
 **Pattern:** OpenZeppelin Upgradeable Proxy (ERC-1967)
 **Solidity Version:** 0.8.25
 

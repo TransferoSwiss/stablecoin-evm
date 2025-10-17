@@ -39,8 +39,8 @@ npm install -g npm@latest
 ### Project Bootstrap
 
 ```bash
-git clone https://github.com/transfero/stablecoin-v2.git
-cd stablecoin-v2
+git clone https://github.com/transfero/stablecoin-evm.git
+cd stablecoin-evm
 npm install
 cp .env.example .env
 ```

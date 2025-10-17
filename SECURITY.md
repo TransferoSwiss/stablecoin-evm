@@ -12,7 +12,7 @@ Security patches are released for the latest tagged deployment of each token imp
 
 ## Reporting a Vulnerability
 
-- Email `security@transferoswiss.ch` with the subject line `Security Report: stablecoin-v2`.
+- Email `security@transferoswiss.ch` with the subject line `Security Report: stablecoin-evm`.
 - Include a clear description, reproduction steps, and potential impact.
 - Encrypt reports if possible (PGP key coming soon).
 - We aim to acknowledge receipt within five business days and provide status updates as the investigation progresses.
