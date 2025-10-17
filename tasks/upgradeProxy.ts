@@ -26,8 +26,12 @@ task("upgradeProxy", "Upgrade a Proxy contract")
       return;
     }
 
-    if (result === "upgraded" && verify && waitForConfirmations) {
-      console.log("Verifying contracts...");
-      await verifyContract(hre, proxy, []);
+    if (verify) {
+      if (result === "upgraded") {
+        console.log("Verifying contracts...");
+        await verifyContract(hre, proxy, []);
+      } else if (result === "pending") {
+        console.log("Upgrade transaction is pending execution; skipping verification until it completes.");
+      }
     }
   });

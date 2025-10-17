@@ -32,7 +32,7 @@ export const upgradeProxy = async (
   implementation: string | undefined = undefined,
   waitForConfirmations: boolean = false,
   confirmations: number = 1
-): Promise<void> => {
+): Promise<"executed" | "proposed"> => {
   const [signer] = await hre.ethers.getSigners();
 
   const proxyAdminAddress = await hre.upgrades.erc1967.getAdminAddress(proxy);
@@ -71,12 +71,15 @@ export const upgradeProxy = async (
     console.log(`Upgrading to existing implementation at address ${newImplementationAddress}`);
   }
 
+  let executionState: "executed" | "proposed";
+
   if (isSignerOwner) {
     console.log("Signer is the owner of the ProxyAdmin contract, upgrading directly");
     const upgradeTx = await proxyAdmin.upgrade(proxy, newImplementationAddress);
     await upgradeTx.wait();
 
     console.log(`Proxy was successfully upgraded to ${upgradeTo}`);
+    executionState = "executed";
   } else {
     const upgradeData = proxyAdmin.interface.encodeFunctionData("upgrade", [proxy, newImplementationAddress]);
 
@@ -87,12 +90,16 @@ export const upgradeProxy = async (
 
     if (waitForConfirmations) {
       console.log(`Proxy was successfully upgraded to ${upgradeTo}`);
+      executionState = "executed";
+    } else {
+      executionState = "proposed";
     }
   }
 
-  if (upgradeTo === TOKEN_V2_2_CONTRACT_NAME) {
+  if (executionState === "executed" && upgradeTo === TOKEN_V2_2_CONTRACT_NAME) {
     await initializeTokenV2_2(hre, proxy, waitForConfirmations, confirmations);
   }
+  return executionState;
 }
 
 export async function initializeTokenV2_2(
@@ -243,7 +250,7 @@ export const updateProxyInformation = async (
   console.log(addresses);
 }
 
-export type ProxyUpgradeResult = "upgraded" | "skipped" | "invalid";
+export type ProxyUpgradeResult = "upgraded" | "pending" | "skipped" | "invalid";
 
 export const maybeUpgradeProxy = async (
   hre: HardhatRuntimeEnvironment,
@@ -278,8 +285,8 @@ export const maybeUpgradeProxy = async (
     return "skipped";
   }
 
-  await upgradeProxy(hre, proxy, upgradeTo, implementation, waitForConfirmations, confirmations);
-  return "upgraded";
+  const executionState = await upgradeProxy(hre, proxy, upgradeTo, implementation, waitForConfirmations, confirmations);
+  return executionState === "executed" ? "upgraded" : "pending";
 };
 
 module.exports = {

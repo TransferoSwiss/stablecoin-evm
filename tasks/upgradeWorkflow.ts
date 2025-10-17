@@ -31,9 +31,13 @@ task("upgradeWorkflow", "Upgrade a Proxy contract and update roles")
       return;
     }
 
-    if (result === "upgraded" && verify && waitForConfirmations) {
-      console.log("Verifying contracts...");
-      await verifyContract(hre, proxy, []);
+    if (verify) {
+      if (result === "upgraded") {
+        console.log("Verifying contracts...");
+        await verifyContract(hre, proxy, []);
+      } else if (result === "pending") {
+        console.log("Upgrade transaction is pending execution; skipping verification until it completes.");
+      }
     }
 
     await updateProxyInformation(hre, proxy, minter, admin, minterAllowedAmount, defaultManagers, isSafe, waitForConfirmations, confirmations);
