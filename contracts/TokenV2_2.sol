@@ -1,5 +1,5 @@
 /**
- * Copyright 2025 Transfero Group
+ * Copyright 2025 Transfero Group. All rights reserved.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
