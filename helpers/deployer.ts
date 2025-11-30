@@ -182,6 +182,13 @@ export const update = async (hre: HardhatRuntimeEnvironment, proxyAddress: strin
             const decimals = await tokenProxy.decimals();
             const initialMintAmountParsed = hre.ethers.utils.parseUnits(initialMintAmount, decimals);
 
+            const isPreviousMasterMinter = await tokenProxy.isMinter(initialMasterMinterAddress);
+            if (isPreviousMasterMinter) {
+                console.log("Removing previous master minter from minters", initialMasterMinterAddress);
+                const removeMinterTx = await tokenProxy.removeMinter(initialMasterMinterAddress);
+                await removeMinterTx.wait();
+            }
+
             console.log(`Configuring minter to ${minter} with mint allowance to ${initialMintAmount}`);
             const configureMinterTx = await tokenProxy.addMinter(minter, initialMintAmountParsed);
             await configureMinterTx.wait();
