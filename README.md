@@ -113,6 +113,7 @@ The npm scripts `pullRolesFile`, `pushRolesFile`, and `diffRolesFile` depend on 
 - [`docs/TokenV2.md`](docs/TokenV2.md): overview of the base implementation
 - [`docs/TokenV2_1.md`](docs/TokenV2_1.md) and [`docs/TokenV2_2.md`](docs/TokenV2_2.md): upgrade details
 - [`docs/TokenProxy.md`](docs/TokenProxy.md): proxy control and upgrade strategy
+- [`docs/ContractCommunication.md`](docs/ContractCommunication.md): proxy/implementation/minter communication diagram
 - [`docs/MaliciousContract.md`](docs/MaliciousContract.md): adversarial considerations
 - [`CHANGELOG.md`](CHANGELOG.md): release notes for each on-chain deployment
 - [`TOKEN_EVOLUTION.md`](TOKEN_EVOLUTION.md): consolidated release history and migration guide
